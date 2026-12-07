@@ -1,5 +1,6 @@
 using TownsOfGyul.Domain.Cards;
 using TownsOfGyul.Domain.Zones;
+using TownsOfGyul.Domain.Piles;
 
 namespace TownsOfGyul.Domain.Tests.Support;
 
@@ -20,6 +21,18 @@ public static class TestCards
         CardInstance card = Factory.Create(definitionId, Zone.Townsfolk);
         CardInstance placed = card with { IsFaceUp = true };
         return new TownsfolkEntry(placed, capacityCost);
+    }
+
+    // A deck of distinct copies, ids "card-0", "card-1", ... from top to bottom.
+    public static Deck DeckOf(int size)
+    {
+        List<CardInstance> cards = new List<CardInstance>();
+        for (int index = 0; index < size; index++)
+        {
+            cards.Add(Factory.Create($"card-{index}", Zone.Deck));
+        }
+
+        return Deck.From(cards);
     }
 
     public static BuildingZone ZoneWith(params PlacedBuilding[] buildings)
