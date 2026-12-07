@@ -14,6 +14,7 @@ public sealed record GameState(
     Player PlayerOne,
     Player PlayerTwo,
     ImmutableList<GameAction> Log,
+    ImmutableList<ActiveEffect> ActiveEffects,
     GameOutcome? Outcome)
 {
     public bool IsOver
