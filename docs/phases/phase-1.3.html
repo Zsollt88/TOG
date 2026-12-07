@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.3 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.3: Zones + capacity</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespace <code>TownsOfGyul.Domain.Zones</code></p>
+
+  <h2>Goal</h2>
+  <p>Model the two play areas from <code>Rules.md</code>. The <strong>building zone</strong> has per-level limits
+  (9 level I / 3 level II / 1 level III, counting face-down buildings). The <strong>townsfolk zone</strong> may hold
+  persons only up to the town's capacity, and capacity is granted only by <em>face-up</em> buildings (1 / 2 / 3 per level).</p>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Domain namespaces and types</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Zones
+    BZ[BuildingZone] --> PB[PlacedBuilding]
+    BZ --> BLL[BuildingLevelLimits]
+    TZ[TownsfolkZone] --> TE[TownsfolkEntry]
+    CC[CapacityCalculator] -->|implements| ICC[ICapacityCalculator]
+    CC --> BZ
+    ICC --> BZ
+  end
+  subgraph Cards
+    CI[CardInstance]
+    BL[BuildingLevel]
+    CD["CardDefinition + subtypes"]
+    F[CardInstanceFactory]
+  end
+  subgraph Effects
+    EF[EffectDefinition]
+  end
+  PB --> CI
+  PB --> BL
+  BLL --> BL
+  TE --> CI
+  CD --> EF
+  F --> CI
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class BZ,PB,BLL,TZ,TE,CC,ICC cur;
+  </pre></div>
+  <p class="legend">Highlighted: new in 1.3. <code>Zones</code> depends on <code>Cards</code> and never the other way round.
+  <code>TownsfolkZone</code> does not depend on <code>BuildingZone</code>: the capacity number is passed in.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Strategy</strong> (behind an interface)</td><td><code>ICapacityCalculator</code> / <code>CapacityCalculator</code></td>
+      <td>Capacity is a rule that cards can override (Golden Rule hook <code>CapacityCalculation</code>). The 1.9 hook wraps the
+      interface (decorator style) without touching the zone or this class.</td></tr>
+    <tr><td><strong>Immutable collection object</strong></td><td><code>BuildingZone</code>, <code>TownsfolkZone</code></td>
+      <td>Every change (<code>Add</code>, <code>Replace</code>, <code>WithCard</code>, <code>Remove</code>) returns a new zone backed by
+      <code>ImmutableList</code>, keeping the engine's <code>(state, action) =&gt; state</code> promise.</td></tr>
+    <tr><td><strong>Guard query + command</strong></td><td><code>CanAdd</code> → <code>Add</code></td>
+      <td>The engine and UI can ask "is this legal?" without catching exceptions. The command still enforces the rule.</td></tr>
+    <tr><td><strong>Dependency inversion via parameters</strong></td><td><code>TownsfolkZone.Add(entry, totalCapacity)</code></td>
+      <td>The townsfolk zone does not know where capacity comes from, which keeps it single-purpose and easy to test.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>BuildingLevelLimits</code> <span class="tag">new</span></td><td>The single source of the 9 / 3 / 1 slot limits.</td></tr>
+    <tr><td><code>PlacedBuilding</code> <span class="tag">new</span></td><td>A building copy plus its level, so slot and capacity math never needs the catalog. Rejects copies that are not in <code>Zone.Building</code>.</td></tr>
+    <tr><td><code>BuildingZone</code> <span class="tag">new</span></td><td>Holds a player's buildings. Enforces level limits on add, same-level replacement and no duplicate copies. Counts per level (all, or face-up only).</td></tr>
+    <tr><td><code>TownsfolkEntry</code> <span class="tag">new</span></td><td>A person (or ongoing event, cost 0) plus the capacity it uses.</td></tr>
+    <tr><td><code>TownsfolkZone</code> <span class="tag">new</span></td><td>Holds persons and ongoing events. Rejects a card that would exceed capacity, and counts copies per definition (input for <code>MaxCopiesInPlay</code>).</td></tr>
+    <tr><td><code>ICapacityCalculator</code> / <code>CapacityCalculator</code> <span class="tag">new</span></td><td>Printed capacity rule: sum of levels of the face-up buildings.</td></tr>
+    <tr><td><code>TestCards</code> (tests) <span class="tag">new</span></td><td>Test builders so tests read like game situations.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p>Planned check: adding past a level limit is rejected, face-down buildings give no capacity, and a person that exceeds capacity is rejected.
+  Covered by <code>BuildingZoneTests</code>, <code>CapacityTests</code> (including the 3×L1 + 1×L2 = 5 example from <code>Rules.md</code>) and <code>TownsfolkZoneTests</code>.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
