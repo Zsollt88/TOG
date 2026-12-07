@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.4 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.4: Building cost calculator</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespace <code>TownsOfGyul.Domain.Costs</code></p>
+
+  <h2>Goal</h2>
+  <p>A building's price is a function of the town, not a property of the card. This phase encodes both printed price rules:</p>
+  <div class="card"><table>
+    <tr><th>Action</th><th>Level I</th><th>Level II</th><th>Level III</th></tr>
+    <tr><td>Reveal (face-down → face-up)</td><td>1 common + 1 per face-up L1</td><td>(1 gold + 1 common) × (1 + face-up L2)</td><td>2 gold + 2 common + 2 rare</td></tr>
+    <tr><td>Add from hand / replace</td><td>1 gold</td><td>3 gold</td><td>6 gold</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Domain namespaces</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Costs
+    BCC[BuildingCostCalculator] -->|implements| IBCC[IBuildingCostCalculator]
+  end
+  subgraph Zones
+    BZ[BuildingZone]
+    TZ[TownsfolkZone]
+    CC[CapacityCalculator]
+  end
+  subgraph Cards
+    RA[ResourceAmount]
+    BL[BuildingLevel]
+    CI[CardInstance]
+    CD["CardDefinition + subtypes"]
+  end
+  subgraph Effects
+    EF[EffectDefinition]
+  end
+  IBCC --> BZ
+  IBCC --> RA
+  IBCC --> BL
+  BCC --> BZ
+  BZ --> CI
+  CC --> BZ
+  TZ --> CI
+  CD --> EF
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class BCC,IBCC cur;
+  </pre></div>
+  <p class="legend">Layering so far: <code>Costs</code> → <code>Zones</code> → <code>Cards</code>. No cycles.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Strategy</strong></td><td><code>IBuildingCostCalculator</code></td>
+      <td>The printed price is the default strategy. Cards such as <code>Engineer</code> lower costs, and the 1.9 <code>CostCalculation</code>
+      hook will decorate this interface instead of editing it (Open/Closed).</td></tr>
+    <tr><td><strong>Interface Segregation</strong></td><td>takes <code>BuildingZone</code>, not <code>GameState</code></td>
+      <td>The calculator only needs face-up counts per level. Depending on the smallest input keeps it independent of the turn model in 1.7.</td></tr>
+    <tr><td><strong>Pure function</strong></td><td>both methods</td><td>Same input, same output, no side effects, so it is trivially deterministic in tests.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>IBuildingCostCalculator</code> <span class="tag">new</span></td><td>The contract: <code>RevealCost(zone, level)</code> and <code>PlacementCost(level)</code>.</td></tr>
+    <tr><td><code>BuildingCostCalculator</code> <span class="tag">new</span></td><td>Printed rules: escalating reveal cost counting <em>face-up</em> buildings of the same level only, and a flat 1 / 3 / 6 gold placement cost that ignores face state.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p>Planned check: the reveal cost grows with each face-up building of the same level, and the add/replace cost ignores face state.
+  Covered by <code>BuildingCostCalculatorTests</code> (6 tests, including the check that other levels and face-down copies do not raise the price).</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

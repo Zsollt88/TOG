@@ -10,7 +10,8 @@
   whether a building has been revealed.
 - **Building cost is computed, not stored.** A building's cost is a function of game state (how
   many same-level buildings are already face-up), not a property of the card — modeled as
-  `IBuildingCostCalculator(GameState, BuildingLevel)`, not a field on the card record. Persons and
+  `IBuildingCostCalculator.RevealCost(BuildingZone, BuildingLevel)` / `PlacementCost(BuildingLevel)`
+  (it takes only the zone, not the whole `GameState`), not a field on the card record. Persons and
   Events *do* carry real per-card costs, which is why they're separate record types rather than
   one record with a permanently-null cost field. Capacity is likewise face-up-only: buildings that
   are face-down occupy slots and count toward level limits but grant no capacity or production.
