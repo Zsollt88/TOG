@@ -35,4 +35,18 @@
   `DrawStep`. Naming them up front is what stops the Golden Rule from becoming an open-ended
   rabbit hole — a new effect should modify one of these five, not invent a sixth ad hoc.
 
+## Namespace map (dependencies point downward only)
+
+- `Game` — `GameEngine` (`Apply(state, action)`), `TurnFlow`, `GameState`/`Player`, `GameFactory`,
+  `GameEngineFactory` (composition root). `Game.Actions` = commands, `Game.Handlers` = one handler
+  per command, `Game.Resolution` = effect handlers + production/scoring hooks + `TargetResolver`,
+  `Game.Costs` = cost hook, `Game.Restrictions` = `PlayRestriction` evaluators.
+- `Hooks` — `HookPoint`, `IModifier`, `IModifierSource`, `ModifierPipeline` (Chain of Responsibility).
+- `Setup`, `Catalog`, `Piles`, `Randomness`, `Costs`, `Zones` — rules building blocks.
+- `Effects` — effect *data* only (serializable, engine-agnostic). `Cards` — definitions, instances, values.
+
+New card verb = an `EffectAction` record in `Effects` + an `IEffectActionHandler` in
+`Game.Resolution`, registered in `GameEngineFactory`. New player action = a `GameAction` record +
+an `IGameActionHandler`. Neither changes `GameEngine` or `TurnFlow`.
+
 This project must never reference ASP.NET Core (see root `CLAUDE.md`).

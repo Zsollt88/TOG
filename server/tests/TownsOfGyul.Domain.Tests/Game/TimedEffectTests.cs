@@ -161,7 +161,8 @@ public sealed class TimedEffectTests
     public void SetStatus_BlocksTheTargetUntilUpkeep()
     {
         (GameState state, Guid spinner) = FaceUpBuilding(Start(), PlayerId.Two, "lava spinner", BuildingLevel.II);
-        EffectDefinition blizzard = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.ThisRound, new SetStatus(StatusFlags.Blocked));
+        TargetSpec oneOpponentBuilding = new TargetSpec(EffectRecipient.Opponent, new TargetFilter(Category: CardCategory.Building), TargetSelection.PlayerChosen, TargetCount.Exactly(1));
+        EffectDefinition blizzard = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.ThisRound, new SetStatus(StatusFlags.Blocked), Target: oneOpponentBuilding);
         EventDefinition card = TestDefinitions.Event("blizzard", effects: new[] { blizzard });
         EffectResolver resolver = GameEngineFactory.CreateEffectResolver(TestGames.Catalog(), Array.Empty<ICustomEffect>());
 
