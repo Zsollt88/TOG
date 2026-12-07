@@ -70,6 +70,10 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    face-down and must be revealed (constructed) like any other; a replaced building goes to the
    discard pile. Prerequisites are checked when a building is revealed, counting townsfolk and
    face-up buildings.
+10. **Activating a card with both production and an ability** — *Default, pending a ruling:* one
+   activation gives the printed production *and* runs its activated abilities (paying their
+   activation costs). An event stays in play only if one of its effects lasts `WhileInPlay`;
+   otherwise it goes to the discard pile after resolving.
 
 ## Coding Conventions
 
