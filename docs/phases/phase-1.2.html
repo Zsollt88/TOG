@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.2 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.2: Card definitions + instances</h1>
+  <p class="sub">Towns of G'yul · Domain layer · branch <code>phase-1.2-card-definitions</code></p>
+
+  <h2>Goal</h2>
+  <p>Separate the <em>catalog entry</em> for a card (shared and immutable) from each <em>physical copy</em> in a game
+  (per-copy state). D3 allows unlimited copies, and cards such as <code>Hunter</code> and <code>Furnace operator</code>
+  count copies. This makes card identity a first-class concept.</p>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+  <p class="legend">Highlighted: the projects this phase touched. Dashed: a dependency that arrives in a later phase.</p>
+
+  <h2>Dependency graph: Domain types</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Cards
+    CD["CardDefinition (abstract)"]
+    BD[BuildingDefinition] --> CD
+    PD[PersonDefinition] --> CD
+    ED[EventDefinition] --> CD
+    CD --> PR["PlayRestriction (abstract)"]
+    MC[MaxCopiesInPlay] --> PR
+    CD --> Prod[Production]
+    PD --> Cost[CardCost]
+    ED --> Cost
+    Cost --> RA[ResourceAmount]
+    Prod --> RA
+    BD --> BL[BuildingLevel]
+    CD --> F[Faction]
+    CI[CardInstance] --> Z[Zone]
+    CI --> SF[StatusFlags]
+    CIF[CardInstanceFactory] -->|implements| ICIF[ICardInstanceFactory]
+    CIF --> CI
+    ICIF --> CI
+  end
+  subgraph Effects
+    EF["EffectDefinition (placeholder)"]
+  end
+  CD --> EF
+  CI -. "DefinitionId (by id, not reference)" .-> CD
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class CD,BD,PD,ED,PR,MC,CI,Z,SF,CIF,ICIF,EF cur;
+  </pre></div>
+  <p class="legend">Highlighted: new in 1.2. The rest (<code>ResourceAmount</code>, <code>CardCost</code>, <code>Production</code> and the enums) came from 1.1.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Flyweight</strong></td><td><code>CardDefinition</code> ↔ <code>CardInstance</code></td>
+      <td>Six Furnaces share one immutable definition. Each instance stores only its own state
+      (zone, face-up, used, status) and refers to the definition by <code>DefinitionId</code>.</td></tr>
+    <tr><td><strong>Factory Method</strong></td><td><code>ICardInstanceFactory</code> / <code>CardInstanceFactory</code></td>
+      <td>One place sets the rule that every new copy starts with a fresh id, face-down, unused and with no status.
+      Tests can substitute a deterministic factory.</td></tr>
+    <tr><td><strong>Template Method (light)</strong></td><td>abstract <code>Category</code> on <code>CardDefinition</code></td>
+      <td>Each subtype supplies its own category, so a <code>BuildingDefinition</code> can never claim to be an Event.</td></tr>
+    <tr><td><strong>Polymorphic rule objects</strong></td><td><code>PlayRestriction</code> → <code>MaxCopiesInPlay</code></td>
+      <td>Open/Closed: new restriction kinds (Open Rules Question 7: "a Scientist with capacity cost 4 or higher", "a name containing Engineer")
+      are added as new subclasses without changing existing code.</td></tr>
+    <tr><td><strong>Immutable value records</strong></td><td><code>CardInstance</code> updated with <code>with</code></td>
+      <td>Prepares for the pure <code>(state, action) =&gt; state</code> engine in 1.8, where a rejected action can never leak a mutation.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>CardDefinition</code> <span class="tag">new</span></td><td>Base catalog entry: id, name, town (<code>null</code> = neutral, D5), faction, production, prerequisites, restrictions, raw text and effects. Validates its input and copies lists defensively.</td></tr>
+    <tr><td><code>BuildingDefinition</code> <span class="tag">new</span></td><td>Adds <code>Level</code>. Deliberately has no cost: building cost is computed from game state (see 1.4).</td></tr>
+    <tr><td><code>PersonDefinition</code> <span class="tag">new</span></td><td>Adds <code>CapacityCost</code> (how much town capacity it uses) and a printed <code>PlayCost</code>.</td></tr>
+    <tr><td><code>EventDefinition</code> <span class="tag">new</span></td><td>Adds a printed <code>PlayCost</code>. Events are usually one-shot.</td></tr>
+    <tr><td><code>CardInstance</code> <span class="tag">new</span></td><td>One copy in a game: <code>InstanceId</code>, <code>DefinitionId</code>, <code>Zone</code>, plus the independent flags <code>IsFaceUp</code> and <code>IsUsed</code>, and <code>Status</code>.</td></tr>
+    <tr><td><code>ICardInstanceFactory</code> / <code>CardInstanceFactory</code> <span class="tag">new</span></td><td>Creates instances in their initial state.</td></tr>
+    <tr><td><code>Zone</code> <span class="tag">new</span></td><td>Where a copy is: Deck, Hand, Building, Townsfolk or Discard.</td></tr>
+    <tr><td><code>StatusFlags</code> <span class="tag">new</span></td><td>Flag set for temporary conditions. <code>Blocked</code> is waiting on the ruling for Open Rules Question 3.</td></tr>
+    <tr><td><code>PlayRestriction</code> / <code>MaxCopiesInPlay</code> <span class="tag">new</span></td><td>Printed limits on entering play. <code>Hunter</code>'s "no more than two in play" becomes <code>MaxCopiesInPlay(2)</code>.</td></tr>
+    <tr><td><code>EffectDefinition</code> <span class="tag">new</span></td><td>Empty placeholder, so definitions can already carry an effect list. Filled in during 1.9.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p>Planned check: the factory gives unique ids and creates face-down, unused copies, and two instances share one definition.
+  Covered by <code>CardDefinitionTests</code>, <code>CardInstanceTests</code> and <code>MaxCopiesInPlayTests</code>.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
