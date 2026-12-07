@@ -7,7 +7,7 @@ public sealed class ModifyProductionHandler : EffectActionHandler<ModifyProducti
 {
     protected override GameState Apply(EffectContext context, ModifyProduction action)
     {
-        ActiveEffect active = ActiveEffect.Start(context.SourceId, context.Controller, context.Effect, context.State.Round);
+        ActiveEffect active = ActiveEffect.Start(context.SourceId, context.Controller, context.Effect, context.State.Round, context.TargetIds, context.X);
         return context.State with { ActiveEffects = context.State.ActiveEffects.Add(active) };
     }
 }

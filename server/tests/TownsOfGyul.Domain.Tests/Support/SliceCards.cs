@@ -95,4 +95,48 @@ public static class SliceCards
         CardCost cost = new CardCost(new ResourceAmount(Gold: 2));
         return TestDefinitions.Event("delayed cargo", townId: "Ice Tusk", playCost: cost, effects: new[] { suppress });
     }
+
+    // Trading burrow: "Activate and choose one of your opponent's active buildings. You gain those
+    // resources (not VP) which that building can produce. Your opponent gains 1 VP immediately."
+    public static BuildingDefinition TradingBurrow()
+    {
+        TargetSpec opponentActiveBuilding = new TargetSpec(
+            EffectRecipient.Opponent,
+            new TargetFilter(Category: CardCategory.Building, State: CardStateFilter.Active),
+            TargetSelection.PlayerChosen,
+            TargetCount.Exactly(1));
+        EffectDefinition copy = new EffectDefinition(EffectTrigger.OnActivate, EffectDuration.Instant, new GainTargetProduction(), Target: opponentActiveBuilding);
+        EffectDefinition gift = new EffectDefinition(EffectTrigger.OnActivate, EffectDuration.Instant, new GainVictoryPoints(1, EffectRecipient.Opponent));
+        return TestDefinitions.Building("trading burrow", BuildingLevel.II, effects: new[] { copy, gift }, faction: Faction.Merchant);
+    }
+
+    // Engineer: "Pay X Gold. Reduce the building cost of a selected building X."
+    public static PersonDefinition Engineer()
+    {
+        TargetSpec ownFaceDownBuilding = new TargetSpec(
+            EffectRecipient.Self,
+            new TargetFilter(Category: CardCategory.Building, State: CardStateFilter.FaceDown),
+            TargetSelection.PlayerChosen,
+            TargetCount.Exactly(1));
+        CardCost payX = new CardCost(ResourceAmount.None, ResourceKind.Gold);
+        EffectDefinition discount = new EffectDefinition(EffectTrigger.OnActivate, EffectDuration.ThisRound, new ModifyCost(), payX, ownFaceDownBuilding);
+        CardCost playCost = new CardCost(new ResourceAmount(Gold: 1, Common: 1));
+        return TestDefinitions.Person("engineer", capacityCost: 1, playCost: playCost, faction: Faction.Scientist, effects: new[] { discount });
+    }
+
+    // Test-only event: blocks all of your Hunters, to exercise Automatic targets.
+    public static EventDefinition HuntersCall()
+    {
+        TargetSpec allHunters = new TargetSpec(EffectRecipient.Self, new TargetFilter(DefinitionId: "hunter"), TargetSelection.Automatic, TargetCount.All);
+        EffectDefinition block = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.ThisRound, new SetStatus(StatusFlags.Blocked), Target: allHunters);
+        return TestDefinitions.Event("hunters call", effects: new[] { block });
+    }
+
+    // Test-only event: block X of the opponent's townsfolk, X paid in gold.
+    public static EventDefinition Strike()
+    {
+        TargetSpec xOpponentTownsfolk = new TargetSpec(EffectRecipient.Opponent, new TargetFilter(Category: CardCategory.Person), TargetSelection.PlayerChosen, TargetCount.EqualsX);
+        EffectDefinition block = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.ThisRound, new SetStatus(StatusFlags.Blocked), Target: xOpponentTownsfolk);
+        return TestDefinitions.Event("strike", playCost: new CardCost(ResourceAmount.None, ResourceKind.Gold), effects: new[] { block });
+    }
 }

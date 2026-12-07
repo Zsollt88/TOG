@@ -49,11 +49,6 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
             return "Buildings are placed with the add or replace action.";
         }
 
-        if (action.TargetIds.Count > 0)
-        {
-            return "This card takes no targets.";
-        }
-
         string? xProblem = PaymentRules.CheckX(printedCost, action.X);
         if (xProblem is not null)
         {
@@ -78,7 +73,19 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
             return restricted;
         }
 
-        return CheckCapacity(definition, player);
+        string? capacityProblem = CheckCapacity(definition, player);
+        if (capacityProblem is not null)
+        {
+            return capacityProblem;
+        }
+
+        IEnumerable<EffectDefinition> onPlay = definition.Effects.Where(effect => effect.Trigger == EffectTrigger.OnPlay);
+        if (!_effects.Targets.HasEnoughTargets(state, action.Player, onPlay))
+        {
+            return "There are not enough legal targets to play this card.";
+        }
+
+        return _effects.Targets.Validate(state, action.Player, onPlay, action.TargetIds, action.X);
     }
 
     protected override GameState Execute(GameState state, PlayCardAction action)

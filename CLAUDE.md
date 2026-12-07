@@ -74,6 +74,10 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    activation gives the printed production *and* runs its activated abilities (paying their
    activation costs). An event stays in play only if one of its effects lasts `WhileInPlay`;
    otherwise it goes to the discard pile after resolving.
+11. **`Engineer`'s discount** ("Reduce the building cost of a selected building X") — *Default,
+   pending a ruling:* the selected face-down building's reveal cost is X resources lower for the
+   rest of this round, taken from gold first, then common, then rare. `Trading burrow` copies the
+   target's production *through* the production hook (a suppressed building gives nothing).
 
 ## Coding Conventions
 

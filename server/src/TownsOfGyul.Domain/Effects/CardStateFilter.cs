@@ -10,5 +10,8 @@ public enum CardStateFilter
 
     Used,
 
-    Unused
+    Unused,
+
+    // A building not yet revealed, e.g. the one Engineer makes cheaper.
+    FaceDown
 }

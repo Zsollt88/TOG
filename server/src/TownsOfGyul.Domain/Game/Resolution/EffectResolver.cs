@@ -7,14 +7,25 @@ namespace TownsOfGyul.Domain.Game.Resolution;
 public sealed class EffectResolver
 {
     private readonly Dictionary<Type, IEffectActionHandler> _handlers;
+    private readonly TargetResolver _targets;
 
-    public EffectResolver(IEnumerable<IEffectActionHandler> handlers)
+    public EffectResolver(IEnumerable<IEffectActionHandler> handlers, TargetResolver targets)
     {
         ArgumentNullException.ThrowIfNull(handlers);
+        ArgumentNullException.ThrowIfNull(targets);
         _handlers = handlers.ToDictionary(handler => handler.ActionType);
+        _targets = targets;
     }
 
-    public GameState Resolve(GameState state, PlayerId controller, Guid sourceId, CardDefinition source, EffectTrigger trigger, int x, IReadOnlyList<Guid> targetIds)
+    public TargetResolver Targets
+    {
+        get
+        {
+            return _targets;
+        }
+    }
+
+    public GameState Resolve(GameState state, PlayerId controller, Guid sourceId, CardDefinition source, EffectTrigger trigger, int x, IReadOnlyList<Guid> picks, int chosenOption = 0)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(source);
@@ -22,7 +33,9 @@ public sealed class EffectResolver
         GameState current = state;
         foreach (EffectDefinition effect in source.Effects.Where(effect => effect.Trigger == trigger))
         {
-            EffectContext context = new EffectContext(current, controller, sourceId, effect, x, targetIds);
+            // Automatic targets are found now, against the state as it is at this moment.
+            IReadOnlyList<Guid> targets = _targets.Resolve(current, controller, effect, picks);
+            EffectContext context = new EffectContext(current, controller, sourceId, effect, x, targets, chosenOption);
             current = Apply(context);
         }
 
