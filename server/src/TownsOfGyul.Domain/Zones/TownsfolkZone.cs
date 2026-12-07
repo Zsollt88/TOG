@@ -74,6 +74,14 @@ public sealed class TownsfolkZone
         return _entries.Count(entry => entry.Card.DefinitionId == definitionId);
     }
 
+    // Applies the same change to every card, e.g. untapping everything at Upkeep.
+    public TownsfolkZone MapCards(Func<CardInstance, CardInstance> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        IEnumerable<TownsfolkEntry> changed = _entries.Select(entry => new TownsfolkEntry(change(entry.Card), entry.CapacityCost));
+        return new TownsfolkZone(changed.ToImmutableList());
+    }
+
     public bool Contains(Guid instanceId)
     {
         return _entries.Any(entry => entry.Card.InstanceId == instanceId);

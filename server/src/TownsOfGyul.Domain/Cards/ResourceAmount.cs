@@ -45,6 +45,25 @@ public sealed record ResourceAmount(int Gold = 0, int Common = 0, int Rare = 0)
         return new ResourceAmount(gold, common, rare);
     }
 
+    // True when this amount holds at least as much of every resource as the cost.
+    public bool Covers(ResourceAmount cost)
+    {
+        ArgumentNullException.ThrowIfNull(cost);
+        bool enoughGold = Gold >= cost.Gold;
+        bool enoughCommon = Common >= cost.Common;
+        bool enoughRare = Rare >= cost.Rare;
+        return enoughGold && enoughCommon && enoughRare;
+    }
+
+    // Pays a cost out of this amount; throws if any resource would go negative.
+    public static ResourceAmount operator -(ResourceAmount left, ResourceAmount right)
+    {
+        int gold = left.Gold - right.Gold;
+        int common = left.Common - right.Common;
+        int rare = left.Rare - right.Rare;
+        return new ResourceAmount(gold, common, rare);
+    }
+
     private static int EnsureNotNegative(int amount, string resourceName)
     {
         if (amount < 0)

@@ -43,27 +43,29 @@ See `server/src/TownsOfGyul.Domain/CLAUDE.md`.
 A house-rules register — decide these deliberately rather than by whatever the code happens to do
 first. Append anything newly discovered here rather than settling it ad hoc.
 
-1. **Simultaneous 50 VP** in one Scoring phase — who wins? Not hypothetical: `Enterance of the
-   Deep World` grants 10 VP *and* mills 20 of your own deck, so a VP win and a self-deck-out can
-   land in the same phase. Which takes precedence, and is a draw possible?
+1. **Simultaneous 50 VP** — *Ruled:* if both players reach 50 VP in the same Scoring phase, the
+   higher VP total wins; an exact tie is a draw. A VP win at Scoring always lands before a
+   self-deck-out, because deck-out is only checked at the next Upkeep (Q4).
 2. **Deck copy limits** — D3 says unlimited. Worth confirming there is no per-card cap, given
    `Hunter` self-limits to two in play (which implies no global rule exists).
-3. **The "blocked" card state** appears in `Fisher of dead fish` ("face-up, non-blocked") and is
-   created by `Blizzard`, but is absent from `Rules.md`. Needs defining — it's why
-   `EffectDefinition` carries a `SetStatus` action.
-4. **Deck-out timing** — `Rules.md` checks it at the *start of Upkeep*, not continuously. Confirm
-   mid-round milling (`Power of Ice`, `Irritating polution`, `Enterance of the Deep World`) doesn't
-   end the game until the next Upkeep.
+3. **The "blocked" card state** — *Ruled:* a Blocked card produces no VP and does not count as
+   "active" during this round's Scoring (`Blizzard`, `Fisher of dead fish`). It still produces
+   resources, can be activated and gives capacity. The flag clears at the next Upkeep.
+4. **Deck-out timing** — *Ruled:* only at the start of Upkeep. Mid-round milling (`Power of Ice`,
+   `Irritating polution`, `Enterance of the Deep World`) never ends the game by itself; a player
+   loses when their Upkeep draw fails. If both players fail at the same Upkeep, it is a draw.
 5. **`Work harder`** — ability text is truncated mid-sentence ("Pay X common resource and all of
    your townfols from the Worker faction") and has no verb. Needs a ruling before it can be
    authored.
-6. **`Hunter`'s self-limit** — "You do not have more than two Hunter in the play area at the same
-   time" is a `PlayRestriction`, not an effect. Confirm it blocks *playing* a third rather than
-   discarding one.
+6. **`Hunter`'s self-limit** — *Ruled:* it blocks *playing* a third Hunter
+   (`MaxCopiesInPlay(2)`); nothing is discarded.
 7. **Prerequisites that aren't card names** — *Ruled:* `Irritating polution` now requires a
    Scientist townfolk with capacity cost 4 or higher, because townsfolk have no level. That rule
    and `Enhanced furnace`'s townfolk "whose name contains the word Engineer" can't be expressed as
    `Prerequisites` names, so each needs a `PlayRestriction` kind when the card is authored.
+8. **Round-to-round defaults not in `Rules.md`** — *Default, pending a ruling:* (a) unspent
+   resources carry over between rounds; (b) the starting player opens every round's Activation
+   phase; (c) players start the game with no resources and 0 VP.
 
 ## Coding Conventions
 
