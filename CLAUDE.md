@@ -66,6 +66,10 @@ first. Append anything newly discovered here rather than settling it ad hoc.
 8. **Round-to-round defaults not in `Rules.md`** — *Default, pending a ruling:* (a) unspent
    resources carry over between rounds; (b) the starting player opens every round's Activation
    phase; (c) players start the game with no resources and 0 VP.
+9. **A building added from hand** — *Default, pending a ruling:* it enters the building zone
+   face-down and must be revealed (constructed) like any other; a replaced building goes to the
+   discard pile. Prerequisites are checked when a building is revealed, counting townsfolk and
+   face-up buildings.
 
 ## Coding Conventions
 
