@@ -19,6 +19,16 @@ public sealed record Player(
     bool MulliganUsed,
     bool IsReady)
 {
+    // Cards whose abilities count: face-up buildings and everything in the townsfolk zone.
+    public IEnumerable<CardInstance> ActiveCardsInPlay()
+    {
+        IEnumerable<CardInstance> buildings = Buildings.Buildings
+            .Where(building => building.Card.IsFaceUp)
+            .Select(building => building.Card);
+        IEnumerable<CardInstance> townsfolk = Townsfolk.Entries.Select(entry => entry.Card);
+        return buildings.Concat(townsfolk);
+    }
+
     // Finds a card on the table (building or townsfolk zone).
     public CardInstance? FindInPlay(Guid instanceId)
     {

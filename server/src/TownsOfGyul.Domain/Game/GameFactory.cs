@@ -55,6 +55,7 @@ public sealed class GameFactory
             playerOne,
             playerTwo,
             ImmutableList<GameAction>.Empty,
+            ImmutableList<ActiveEffect>.Empty,
             Outcome: null);
     }
 

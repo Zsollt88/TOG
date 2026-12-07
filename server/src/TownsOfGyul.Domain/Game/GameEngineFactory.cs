@@ -17,8 +17,8 @@ public static class GameEngineFactory
         ArgumentNullException.ThrowIfNull(catalog);
         IBuildingCostCalculator costs = new BuildingCostCalculator();
         ICapacityCalculator capacity = new CapacityCalculator();
-        ProductionCalculator production = new ProductionCalculator(Array.Empty<IModifierSource<ProductionQuery, ResourceAmount>>());
-        EffectResolver effects = CreateEffectResolver(customEffects ?? Array.Empty<ICustomEffect>());
+        ProductionCalculator production = CreateProductionCalculator(catalog);
+        EffectResolver effects = CreateEffectResolver(catalog, customEffects ?? Array.Empty<ICustomEffect>());
         PlayRestrictionChecker restrictions = new PlayRestrictionChecker(new IPlayRestrictionEvaluator[] { new MaxCopiesInPlayEvaluator() });
 
         List<IGameActionHandler> handlers = new List<IGameActionHandler>
@@ -32,15 +32,42 @@ public static class GameEngineFactory
             new PlayCardHandler(catalog, capacity, restrictions, effects)
         };
 
-        return new GameEngine(handlers, new TurnFlow());
+        return new GameEngine(handlers, new TurnFlow(catalog, effects));
     }
 
-    public static EffectResolver CreateEffectResolver(IEnumerable<ICustomEffect> customEffects)
+    // Production hook sources: continuous effects in play, then timed effects.
+    public static ProductionCalculator CreateProductionCalculator(ICardCatalog catalog)
     {
+        IModifierSource<ProductionQuery, ResourceAmount>[] sources = new IModifierSource<ProductionQuery, ResourceAmount>[]
+        {
+            new ContinuousProductionSource(catalog),
+            new TimedProductionSource()
+        };
+
+        return new ProductionCalculator(sources);
+    }
+
+    // Scoring hook sources: the Blocked rule (rules question 3).
+    public static ScoringCalculator CreateScoringCalculator()
+    {
+        IModifierSource<ScoringQuery, int>[] sources = new IModifierSource<ScoringQuery, int>[]
+        {
+            new BlockedSourceScoresNothing()
+        };
+
+        return new ScoringCalculator(sources);
+    }
+
+    public static EffectResolver CreateEffectResolver(ICardCatalog catalog, IEnumerable<ICustomEffect> customEffects)
+    {
+        ScoringCalculator scoring = CreateScoringCalculator();
         IEffectActionHandler[] handlers = new IEffectActionHandler[]
         {
             new GainResourceHandler(),
-            new GainVictoryPointsHandler(),
+            new GainVictoryPointsHandler(scoring),
+            new GainVictoryPointsPerCardHandler(catalog, scoring),
+            new ModifyProductionHandler(),
+            new SetStatusHandler(),
             new CustomEffectHandler(customEffects)
         };
 
