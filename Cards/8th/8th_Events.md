@@ -4,7 +4,7 @@ Ability: Pay X common resource and all of your townfols from the Worker faction.
 
 ##Irritating polution##
 Rare resource cost: 2,
-Ability: It can be only played if you have at least one thrid level townfolk from the Scientiest faction. Your opponent throws 2 cards from the top of his deck.
+Ability: It can be only played if you have at least one townfolk with capacity cost 4 or higher from the Scientiest faction. Your opponent throws 2 cards from the top of his deck.
 
 ##Drilling down##
 Gold cost: 2,

@@ -1,0 +1,29 @@
+/* Shared look of every phase summary page. */
+:root {
+  --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a66; --card: #ffffff; --line: #e3e1da;
+  --accent: #2f6f5e; --new: #d9efe7; --code: #f1efe9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --fg: #ecebe6; --muted: #a3a19a; --card: #1f1f1c; --line: #34332f;
+    --accent: #7cc4ad; --new: #1f3b33; --code: #2a2926;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { margin: 0 0 4px; font-size: 1.9rem; }
+h2 { margin-top: 2.2rem; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.sub { color: var(--muted); margin: 0 0 24px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+.tag { display: inline-block; background: var(--new); color: var(--accent); border-radius: 999px; padding: 1px 9px; font-size: .8rem; font-weight: 600; }
+.legend { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+nav.phases { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; font-size: .9rem; }
+nav.phases a { color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+nav.phases a[aria-current] { background: var(--new); font-weight: 600; }
+.status-ok { color: var(--accent); font-weight: 600; }
+.status-pending { color: #b5651d; font-weight: 600; }
