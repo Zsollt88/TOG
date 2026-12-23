@@ -14,7 +14,7 @@ belongs in a Domain handler, never in a controller or `GameService`.
 | GET | `/games/{id}[?seat=One\|Two]` | `GameView` for that seat; no seat = spectator |
 | POST | `/games/{id}/actions` | 200 + the **actor's** `GameView`; 422 + engine reason; 404 |
 
-`/openapi/v1.json` and `/swagger` exist in Development only.
+`/openapi/v1.json` (OpenAPI 3.1) and `/swagger` exist in Development only. Keep Swagger UI (`SwaggerPage.UiVersion`) at 5.36.0 or later: older releases show every int32 example as 1073741824.
 
 ## Layering
 

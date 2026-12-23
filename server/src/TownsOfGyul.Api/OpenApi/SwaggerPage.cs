@@ -3,7 +3,8 @@ namespace TownsOfGyul.Api.OpenApi;
 // A static Swagger UI page over the built-in OpenAPI document; no extra server package needed.
 public static class SwaggerPage
 {
-    private const string UiVersion = "5.17.14";
+    // At least 5.36.0: older releases sample every int32 in an OpenAPI 3.1 document as 1073741824 (2^30).
+    public const string UiVersion = "5.36.0";
 
     public static string Html(string documentPath)
     {

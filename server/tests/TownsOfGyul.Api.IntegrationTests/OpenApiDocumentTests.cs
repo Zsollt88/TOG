@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TownsOfGyul.Api.IntegrationTests.Support;
+using TownsOfGyul.Api.OpenApi;
 
 namespace TownsOfGyul.Api.IntegrationTests;
 
@@ -11,6 +12,17 @@ public sealed class OpenApiDocumentTests : IClassFixture<ApiFactory>
     public OpenApiDocumentTests(ApiFactory factory)
     {
         _client = factory.CreateClient();
+    }
+
+    // Swagger UI below 5.36.0 renders int32 examples in a 3.1 document as 2^30, which looks like real data.
+    [Fact]
+    public async Task The_swagger_page_uses_a_ui_version_with_sane_integer_samples()
+    {
+        string page = await _client.GetStringAsync("/swagger");
+        Version used = Version.Parse(SwaggerPage.UiVersion);
+
+        Assert.True(used >= new Version(5, 36, 0), $"Swagger UI {used} samples int32 as 1073741824.");
+        Assert.Contains($"swagger-ui-dist@{SwaggerPage.UiVersion}/", page);
     }
 
     [Fact]
