@@ -74,8 +74,8 @@ flowchart TB
   </table></div>
 
   <h2>Verification</h2>
-  <p><span class="status-ok">265 tests passing</span> (191 Domain + 55 CardData + 19 API, offline runner, since NuGet access was pending; the API tests ran through a <code>WebApplicationFactory</code> stand-in on Kestrel).
-  The OpenAPI-document test needs the <code>Microsoft.AspNetCore.OpenApi</code> package, which couldn't be restored, so it is only checked on a real <code>dotnet test</code>.
+  <p><span class="status-ok">268 tests passing</span> (191 Domain + 55 CardData + 22 API) on a real <code>dotnet test</code>; an offline runner was used first, while NuGet access was pending.
+  The OpenAPI document is checked to describe the real wire format: plain integers, and enums as their names.
   Covered: create (preset and hand-built), 400 listing every setup problem, the Domain's 30-card rule surfacing as 400, 404 for an unknown game or card, keep → activate → pass → round 2 over HTTP, 422 with "It is not your turn." and the state unchanged, 400 for an unknown action type,
   independent games, and redaction: the opponent's hand is null, the spectator sees no hands, the opponent's 7 face-down buildings hide their identity but keep their level, and none of the opponent's hand-card ids appear anywhere in the raw JSON.</p>
 </main>

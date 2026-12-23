@@ -1,5 +1,5 @@
-using System.Text.Json.Serialization;
 using TownsOfGyul.Api.Games;
+using TownsOfGyul.Api.Json;
 using TownsOfGyul.Api.OpenApi;
 using TownsOfGyul.CardData.Catalog;
 using TownsOfGyul.Domain.Cards;
@@ -9,13 +9,9 @@ using TownsOfGyul.Domain.Setup;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    // Enum names as written in C# ("One", "Activation", "II"), matching the seed JSON.
-    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    // Lets the "type" discriminator of an action body appear anywhere in the object.
-    options.JsonSerializerOptions.AllowOutOfOrderMetadataProperties = true;
-});
+// Controllers serialize with the MVC options; the OpenAPI document reads the minimal-API ones.
+builder.Services.AddControllers().AddJsonOptions(options => ApiJsonOptions.Configure(options.JsonSerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(options => ApiJsonOptions.Configure(options.SerializerOptions));
 builder.Services.AddProblemDetails();
 builder.Services.AddGameOpenApi();
 
