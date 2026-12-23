@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2.2 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 2.2: Games Web API</h1>
+  <p class="sub">Towns of G'yul · <code>TownsOfGyul.Api</code> + new <code>TownsOfGyul.Api.IntegrationTests</code> · <strong>completes Phase 2</strong></p>
+
+  <h2>Goal</h2>
+  <p>Put the Phase 1 engine behind HTTP without moving one rule out of the Domain. The two items PLAN.md pulled forward from Phase 5 are both here: <strong>multi-game from day one</strong> and <strong>per-seat redaction</strong>.</p>
+  <div class="card"><table>
+    <tr><th>Route</th><th>Answer</th></tr>
+    <tr><td><code>POST /api/games</code></td><td>201 + <code>{ gameId }</code> + <code>Location</code>. Send only a <code>townId</code> per player for the town preset, or send a full zone and deck. 400 lists every setup problem.</td></tr>
+    <tr><td><code>GET /api/games/{id}?seat=One</code></td><td>That seat's <code>GameView</code>. Without <code>seat</code> it is a spectator view with no hands.</td></tr>
+    <tr><td><code>POST /api/games/{id}/actions</code></td><td>Body polymorphic on <code>"type"</code>: KeepHand, Mulligan, Pass, AddOrReplaceBuilding, RevealBuilding, ActivateCard, PlayCard. 200 + the actor's view, or 422 + the engine's reason, or 404.</td></tr>
+    <tr><td><code>GET /api/cards</code>, <code>/api/towns</code></td><td>Public catalog for the client to render from, including the <code>pending</code> flag.</td></tr>
+    <tr><td><code>/openapi/v1.json</code>, <code>/swagger</code></td><td>Development only: the built-in OpenAPI document plus a static Swagger UI page.</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|"HTTP /api (Phase 3)"| Api["TownsOfGyul.Api"]
+  Api --> CardData["TownsOfGyul.CardData"]
+  Api --> Domain["TownsOfGyul.Domain"]
+  CardData --> Domain
+  IT["TownsOfGyul.Api.IntegrationTests"] --> Api
+  CDT["TownsOfGyul.CardData.Tests"] --> CardData
+  DT["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Api,IT cur;
+  </pre></div>
+
+  <h2>Dependency graph: inside the API</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  GC[GamesController] --> GS[GameService]
+  CC[CardsController] --> CVF[CardViewFactory]
+  TC[TownsController]
+  GS --> Store["IGameStore → InMemoryGameStore"]
+  Store --> Session["GameSession (per-game lock)"]
+  GS --> SRM[SetupRequestMapper]
+  GS --> ARM[ActionRequestMapper]
+  GS --> GVF["GameViewFactory (redaction)"]
+  GS --> Seed[ISeedSource]
+  GS --> Engine["Domain: GameEngine, GameFactory"]
+  SRM --> Presets["CardData: StarterPresets"]
+  CVF --> Catalog["CardData: SeedCardCatalog"]
+  GC -.-> GOR["GameOperationResult (closed cases)"]
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class GVF,Session cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Thin controller / application service</strong></td><td><code>GamesController</code> → <code>GameService</code></td>
+      <td>The controller only maps <code>GameOperationResult</code> cases to status codes. Phase 5's SignalR hub reuses the same service, so the change there is only a transport swap.</td></tr>
+    <tr><td><strong>Result type over exceptions</strong></td><td><code>GameOperationResult</code> (Created, Invalid, NotFound, Rejected, Accepted)</td>
+      <td>Expected outcomes are values. The private constructor keeps the set of cases closed.</td></tr>
+    <tr><td><strong>Projection with redaction</strong></td><td><code>GameViewFactory</code></td>
+      <td>One place decides what a seat may see. Hidden hand: <code>null</code> plus a count. Opponent face-down building: id and level only. Deck: count only.</td></tr>
+    <tr><td><strong>Repository + per-aggregate lock</strong></td><td><code>InMemoryGameStore</code> + <code>GameSession.Apply</code></td>
+      <td>Many games at once, and actions on one game run one at a time. The engine stays a pure function: the session keeps a result only when it was accepted.</td></tr>
+    <tr><td><strong>Polymorphic command DTOs</strong></td><td><code>ActionRequest</code> (<code>"type"</code> discriminator) → <code>ActionRequestMapper</code></td>
+      <td>One endpoint for every action. An unknown type is a 400 from model binding, before the engine is involved.</td></tr>
+    <tr><td><strong>Injected seam</strong></td><td><code>ISeedSource</code></td>
+      <td>A random shuffle in production, a fixed one in tests.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">265 tests passing</span> (191 Domain + 55 CardData + 19 API, offline runner, since NuGet access was pending; the API tests ran through a <code>WebApplicationFactory</code> stand-in on Kestrel).
+  The OpenAPI-document test needs the <code>Microsoft.AspNetCore.OpenApi</code> package, which couldn't be restored, so it is only checked on a real <code>dotnet test</code>.
+  Covered: create (preset and hand-built), 400 listing every setup problem, the Domain's 30-card rule surfacing as 400, 404 for an unknown game or card, keep → activate → pass → round 2 over HTTP, 422 with "It is not your turn." and the state unchanged, 400 for an unknown action type,
+  independent games, and redaction: the opponent's hand is null, the spectator sees no hands, the opponent's 7 face-down buildings hide their identity but keep their level, and none of the opponent's hand-card ids appear anywhere in the raw JSON.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

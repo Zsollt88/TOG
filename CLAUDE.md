@@ -106,13 +106,13 @@ TOG/
     ├── src/
     │   ├── TownsOfGyul.Domain/           # pure C# rules engine, zero web deps
     │   ├── TownsOfGyul.CardData/         # seed JSON + catalog loader — see its CLAUDE.md
-    │   └── TownsOfGyul.Api/              # ASP.NET Core Web API (+ Hubs/ later)
+    │   └── TownsOfGyul.Api/              # Web API over the engine — see its CLAUDE.md
     ├── tools/
     │   └── TownsOfGyul.CardConverter/    # Cards/*.md -> Seed/cards.text.json
     └── tests/
         ├── TownsOfGyul.Domain.Tests/
         ├── TownsOfGyul.CardData.Tests/   # catalog integrity, parser, seed-driven game
-        └── TownsOfGyul.Api.IntegrationTests/
+        └── TownsOfGyul.Api.IntegrationTests/  # WebApplicationFactory: wiring + redaction
 ```
 
 ## Future CLAUDE.md checklist
@@ -122,4 +122,3 @@ Add these as each folder is scaffolded (phases per `PLAN.md` §4) — don't pre-
 | Folder | Add CLAUDE.md at | Covers |
 |---|---|---|
 | `client/` | Phase 0 | React/TS conventions, component/hook/state patterns |
-| `server/src/TownsOfGyul.Api/` | Phase 2 | Controller/DTO conventions, `PlayerView` redaction pattern |

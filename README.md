@@ -82,7 +82,7 @@ dotnet run --project tools/TownsOfGyul.CardConverter
 
 - [x] **Phase 0** — tooling scaffolding, `GET /api/health` reachable from the client
 - [x] **Phase 1** — core domain model and rules engine (no UI, no web)
-- [ ] **Phase 2** — minimal Web API over the engine
+- [x] **Phase 2** — minimal Web API over the engine (card seed pipeline, `/api/games`, per-seat redaction)
 - [ ] **Phase 3** — React hot-seat UI *(first fully playable milestone)*
 - [ ] **Phase 4** — card ability/effect coverage pass
 - [ ] **Phase 5** — real-time networked multiplayer over SignalR
