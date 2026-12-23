@@ -38,7 +38,7 @@ function App() {
       {catalog.kind === 'ready' && screen.kind === 'new-game' && (
         <NewGameScreen towns={catalog.value.towns} state={creation.state} onStart={startGame} />
       )}
-      {catalog.kind === 'ready' && screen.kind === 'playing' && <GameScreen gameId={screen.gameId} onLeave={leaveGame} />}
+      {catalog.kind === 'ready' && screen.kind === 'playing' && <GameScreen gameId={screen.gameId} catalog={catalog.value} onLeave={leaveGame} />}
     </main>
   )
 }
