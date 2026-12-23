@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3.1 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 3.1: Typed client, app shell, new-game screen</h1>
+  <p class="sub">Towns of G'yul · <code>client/</code> (React + TypeScript) · first of four Phase 3 sections</p>
+
+  <h2>Goal</h2>
+  <p>Wire the React client to the Phase 2 API with types that match the wire format exactly, and make a game startable from the browser. The board (3.2), actions (3.3) and targeting (3.4) build on these pieces.</p>
+
+  <h2>Dependency graph: client</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  App --> NGS[NewGameScreen]
+  App --> GS[GameScreen]
+  GS --> Sum["GameSummary (replaced by the board in 3.2)"]
+  App --> UC[useCatalog]
+  App --> UCG[useCreateGame]
+  GS --> UG[useGame]
+  UC --> CC[api/cardsClient]
+  UCG --> GC[api/gameClient]
+  UG --> GC
+  CC --> H["api/http: getJson, postJson, ApiError"]
+  GC --> H
+  H -->|"/api via Vite proxy"| Server["TownsOfGyul.Api"]
+  Types["types/: game, cards, remote"] -.-> GC
+  Types -.-> CC
+  Screen["state/screen"] -.-> App
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class NGS,GS,Sum,UC,UCG,UG,CC,GC,H,Types,Screen cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Discriminated unions for async state</strong></td><td><code>Remote&lt;T&gt;</code>, <code>CreateGameState</code>, <code>ActResult</code>, <code>Screen</code></td>
+      <td>The UI switches on <code>kind</code>. A rejected action (422) is a value with the engine's reason, not an exception.</td></tr>
+    <tr><td><strong>One error translation point</strong></td><td><code>api/http.ts</code> → <code>ApiError</code></td>
+      <td>ProblemDetails, validation errors and non-JSON failures all become one type. Callers read <code>message</code> and <code>problems</code>.</td></tr>
+    <tr><td><strong>Derived state, keyed by seat</strong></td><td><code>useGame</code></td>
+      <td>A view remembers which <code>(gameId, seat)</code> it was loaded for, and a mismatch renders as loading. A hot-seat switch can't show the previous player's hand even for one render. It also removes a synchronous <code>setState</code> in an effect, which oxlint flagged.</td></tr>
+    <tr><td><strong>Hooks own I/O, components render</strong></td><td><code>hooks/</code> vs <code>components/</code></td>
+      <td>Components take state via props, so they test without a server.</td></tr>
+    <tr><td><strong>Routed fetch stub</strong></td><td><code>test/fakeServer.ts</code></td>
+      <td>Tests exercise the real status handling and JSON parsing. An unknown route answers 404, so a wrong URL fails the test.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">16 client tests passing</span> (Vitest + Testing Library, jsdom), plus <code>npm run build</code> (strict <code>tsc</code>) and <code>npm run lint</code> with no warnings. Covered: ApiError from a 422, a 400 listing every problem, and a non-JSON 502; seat-aware URLs; the <code>type</code> discriminator on actions; a rejection as a value; a spectator never swapping in a player's view; no stale view after a seat switch; the new-game flow sending the chosen towns and starting player; every setup problem listed; the catalog-failure message; leaving a game.
+  End to end through the Vite dev proxy against the real API: towns load, a game is created, and its view shows round 0, Setup, starting player Two.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
