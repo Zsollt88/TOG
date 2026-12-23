@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.7 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.7: GameState + D2 turn flow + win checks</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespace <code>TownsOfGyul.Domain.Game</code></p>
+
+  <h2>Goal</h2>
+  <p>A complete game loop with no card abilities yet. The game goes through Setup (keep or mulligan) → Upkeep (untap, clear status, draw) →
+  Activation (strict alternation, a passed player is skipped) → Scoring when both have passed → win check → next Upkeep.
+  Every accepted action is appended to an immutable log.</p>
+  <div class="card"><table>
+    <tr><th>Ruling</th><th>Implemented as</th></tr>
+    <tr><td>Open Rules Question 1: both reach 50 VP</td><td>The higher total wins; an equal total is a draw.</td></tr>
+    <tr><td>Open Rules Question 4: deck-out timing</td><td>Checked only at the start of Upkeep, before the draw. Both decks empty: a draw. A VP win at Scoring comes first.</td></tr>
+    <tr><td>Open Rules Question 3: Blocked</td><td>The status is cleared at Upkeep (its scoring meaning comes in 1.10).</td></tr>
+    <tr><td>Open Rules Question 8 (new, default)</td><td>Resources carry over, the starting player opens every round, and players start with 0 resources / 0 VP.</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Game namespace</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  GE[GameEngine] --> IH[IGameActionHandler]
+  GE --> TF[TurnFlow]
+  GE --> AR[ActionResult]
+  GAH["GameActionHandler&lt;T&gt;"] -->|implements| IH
+  PH[PassHandler] --> GAH
+  KH[KeepHandHandler] --> GAH
+  MH[MulliganHandler] --> GAH
+  PH --> TR[TurnRules]
+  KH --> TR
+  MH --> TR
+  MH --> OH["OpeningHand (Piles)"]
+  TF --> WC[WinConditions]
+  TF --> GS[GameState]
+  GS --> P[Player]
+  GS --> GA["GameAction log"]
+  GS --> GO[GameOutcome]
+  GS --> RS["SeededRandomSource (Randomness)"]
+  P --> Z["BuildingZone / TownsfolkZone (Zones)"]
+  P --> PI["Deck / Hand / DiscardPile (Piles)"]
+  P --> RA["ResourceAmount (Cards)"]
+  GF[GameFactory] --> V["Validators (Setup)"]
+  GF --> CIF["ICardInstanceFactory (Cards)"]
+  GF --> PS[PlayerSetup]
+  GF --> GS
+  subgraph Actions
+    GA
+    AA[ActivationAction] --> GA
+    SA[SetupAction] --> GA
+    PA[PassAction] --> AA
+    KA[KeepHandAction] --> SA
+    MA[MulliganAction] --> SA
+  end
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class GE,IH,GAH,PH,KH,MH,TR,TF,WC,GS,P,GO,AR,GF,PS,GA,AA,SA,PA,KA,MA cur;
+  </pre></div>
+  <p class="legend">Highlighted: new in 1.7. The <code>Game</code> namespace sits on top of every earlier namespace, and nothing below depends on it.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Command</strong></td><td><code>GameAction</code> records, append-only <code>Log</code></td>
+      <td>Actions are data. They can be logged, replayed, serialized for the API and SignalR, and sent by an AI just as by a human.</td></tr>
+    <tr><td><strong>Handler registry (Command handler)</strong></td><td><code>IGameActionHandler</code>, dictionary in <code>GameEngine</code></td>
+      <td>One class per action. Adding an action never edits the engine (Open/Closed), and each handler has one reason to change (SRP).</td></tr>
+    <tr><td><strong>Template Method</strong></td><td><code>GameActionHandler&lt;TAction&gt;</code></td>
+      <td>The base does the untyped-to-typed cast once. Subclasses only write <code>Validate</code> and <code>Execute</code>.</td></tr>
+    <tr><td><strong>State machine</strong></td><td><code>TurnFlow</code> over <code>TurnPhase</code></td>
+      <td>All phase transitions live in one place: alternation, skipping passed players, Scoring, the win check and Upkeep.</td></tr>
+    <tr><td><strong>Pure reducer</strong></td><td><code>GameEngine.Apply(state, action)</code></td>
+      <td>An illegal action returns the <em>same</em> state object with a reason. A legal one returns a new state. Nothing is mutated.</td></tr>
+    <tr><td><strong>Deterministic randomness from state</strong></td><td><code>GameState.CreateRandom()</code></td>
+      <td>The seed and log length give the RNG, so replaying a log from its seed reproduces every shuffle.</td></tr>
+    <tr><td><strong>Factory</strong></td><td><code>GameFactory</code></td>
+      <td>Validates both setups (reusing the 1.5 validators), creates instances, shuffles and deals the opening hands.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>GameState</code> <span class="tag">new</span></td><td>Seed, round, phase, starting and active player, both players, the log and the outcome.</td></tr>
+    <tr><td><code>Player</code> <span class="tag">new</span></td><td>Town, resources, VP, deck, hand, discard pile, both zones, and the flags passed, mulligan used and ready. <code>FindInPlay</code> and <code>WithCardInPlay</code> find or update a card in either zone.</td></tr>
+    <tr><td><code>PlayerId</code>, <code>TurnPhase</code>, <code>GameOutcome</code>, <code>GameEndReason</code> <span class="tag">new</span></td><td>The vocabulary of the game loop. A null winner means a draw.</td></tr>
+    <tr><td><code>GameAction</code> → <code>SetupAction</code> / <code>ActivationAction</code> <span class="tag">new</span></td><td>The two action families: setup actions in any order, activation actions on your turn.</td></tr>
+    <tr><td><code>PassAction</code>, <code>KeepHandAction</code>, <code>MulliganAction</code> + handlers <span class="tag">new</span></td><td>The first three commands. The mulligan reuses <code>OpeningHand</code> from 1.6.</td></tr>
+    <tr><td><code>TurnRules</code> <span class="tag">new</span></td><td>Shared checks: "it is your turn in Activation and you have not passed", and "still in Setup and not ready".</td></tr>
+    <tr><td><code>TurnFlow</code> <span class="tag">new</span></td><td>Phase transitions, plus Upkeep (untap, clear status, draw 1). Has a <code>Score</code> placeholder for 1.10.</td></tr>
+    <tr><td><code>WinConditions</code> <span class="tag">new</span></td><td><code>CheckVictoryPoints</code> after Scoring and <code>CheckDeckOut</code> at the start of Upkeep, with the rulings above.</td></tr>
+    <tr><td><code>GameEngine</code> <span class="tag">new</span></td><td>Rejects actions after game over and unknown actions, dispatches to the handler, logs, then advances the turn.</td></tr>
+    <tr><td><code>GameFactory</code>, <code>PlayerSetup</code> <span class="tag">new</span></td><td>Turn two validated setups into the opening state.</td></tr>
+    <tr><td><code>ResourceAmount.Covers</code> / <code>operator -</code> <span class="tag">changed</span></td><td>"Can I afford this?" and paying a cost. Going negative still throws.</td></tr>
+    <tr><td><code>BuildingZone.MapCards</code> / <code>TownsfolkZone.MapCards</code> <span class="tag">changed</span></td><td>Apply one change to every card, used by Upkeep.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">131 tests passing</span> (offline runner). Covered: a passed player is skipped; both passing triggers Scoring and then a new Upkeep;
+  50 VP wins only at Scoring; the tie and draw rules; deck-out only at Upkeep; a VP win beats an empty deck; an out-of-turn action leaves the state unchanged; every accepted action is logged.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

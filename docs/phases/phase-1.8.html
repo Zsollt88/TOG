@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.8 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.8: Building actions in GameEngine</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespace <code>TownsOfGyul.Domain.Game</code></p>
+
+  <h2>Goal</h2>
+  <p>The first real activation actions, both paying through the 1.4 cost calculator:</p>
+  <ul>
+    <li><strong>Add / replace</strong> a building from hand for a flat 1 / 3 / 6 gold. It enters face-down (Open Rules Question 9 default), and a replaced building goes to the discard pile.</li>
+    <li><strong>Reveal</strong> ("construct") a face-down building for the escalating cost, after checking its prerequisites (for example <em>"two Chief Engineers in play"</em>).</li>
+  </ul>
+  <p>An action that isn't your turn, can't be paid for, targets the wrong card or breaks a level limit is rejected, and the state stays untouched.</p>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: engine wiring</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  GEF[GameEngineFactory] --> GE[GameEngine]
+  GEF --> BCC["BuildingCostCalculator (Costs)"]
+  GEF --> ARH[AddOrReplaceBuildingHandler]
+  GEF --> RBH[RevealBuildingHandler]
+  GEF --> PH["Pass / KeepHand / Mulligan handlers"]
+  GE --> TF[TurnFlow]
+  ARH --> IBCC["IBuildingCostCalculator (Costs)"]
+  RBH --> IBCC
+  ARH --> CAT["ICardCatalog (Catalog)"]
+  RBH --> CAT
+  RBH --> PRE[Prerequisites]
+  PRE --> CAT
+  ARH --> BZ["BuildingZone (Zones)"]
+  RBH --> BZ
+  ARH --> TR[TurnRules]
+  RBH --> TR
+  ARH --> ARA[AddOrReplaceBuildingAction]
+  RBH --> RBA[RevealBuildingAction]
+  BCC -->|implements| IBCC
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class GEF,ARH,RBH,PRE,ARA,RBA cur;
+  </pre></div>
+  <p class="legend">Handlers depend on <em>interfaces</em> (<code>ICardCatalog</code>, <code>IBuildingCostCalculator</code>). Only <code>GameEngineFactory</code> knows the concrete classes.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Command + handler</strong></td><td><code>AddOrReplaceBuildingAction</code>, <code>RevealBuildingAction</code> and their handlers</td>
+      <td>Two new actions were added without changing <code>GameEngine</code> or <code>TurnFlow</code>, which shows the 1.7 design holds (Open/Closed).</td></tr>
+    <tr><td><strong>Composition root</strong></td><td><code>GameEngineFactory.CreateStandard(catalog)</code></td>
+      <td>One place builds the object graph. The API's DI container in Phase 2 will do the same job.</td></tr>
+    <tr><td><strong>Dependency Inversion</strong></td><td>handler constructors</td>
+      <td>Handlers receive the cost calculator through its interface, so the <code>CostCalculation</code> hook (1.9/1.11) can wrap it with no handler change.</td></tr>
+    <tr><td><strong>Validate-then-execute</strong></td><td>every handler</td>
+      <td><code>Validate</code> is side-effect free and is also usable as a "can I?" query for the UI. <code>Execute</code> assumes a legal action.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>AddOrReplaceBuildingAction</code> <span class="tag">new</span></td><td>Hand card id, plus an optional id of the building to replace.</td></tr>
+    <tr><td><code>AddOrReplaceBuildingHandler</code> <span class="tag">new</span></td><td>Checks the card is a building in your hand, the level limit (or same-level replacement) and the gold. Places it face-down and discards the replaced building.</td></tr>
+    <tr><td><code>RevealBuildingAction</code> <span class="tag">new</span></td><td>The id of your own face-down building.</td></tr>
+    <tr><td><code>RevealBuildingHandler</code> <span class="tag">new</span></td><td>Checks prerequisites and the escalating cost (read <em>before</em> flipping, so the building doesn't count itself), then pays and turns it face-up.</td></tr>
+    <tr><td><code>Prerequisites</code> <span class="tag">new</span></td><td>Counts copies by card <em>name</em> among townsfolk and face-up buildings. A name listed twice needs two copies.</td></tr>
+    <tr><td><code>GameEngineFactory</code> <span class="tag">new</span></td><td>Builds a <code>GameEngine</code> with every handler and the printed-rule services.</td></tr>
+    <tr><td><code>TestGames.Catalog</code> / <code>PutInHand</code> / <code>GiveResources</code> (tests) <span class="tag">new</span></td><td>Shape exact situations in tests without playing many rounds.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">143 tests passing</span> (offline runner). Covered: payment is deducted; the zone is updated; the turn passes on;
+  each illegal case (out of turn, can't pay, full level, wrong level, opponent's card, non-building, already face-up, missing prerequisite) is rejected with the state unchanged.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

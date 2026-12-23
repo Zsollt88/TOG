@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.6 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.6: Randomness, deck, opening hand + mulligan</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespaces <code>TownsOfGyul.Domain.Randomness</code> and <code>TownsOfGyul.Domain.Piles</code></p>
+
+  <h2>Goal</h2>
+  <p>Give each player a deck, hand and discard pile, make shuffling deterministic, and implement the setup rule:
+  draw 6, then optionally mulligan <strong>once</strong>. In a mulligan you set cards aside, draw that many replacements, then shuffle the set-aside cards back into the deck.</p>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Domain namespaces</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Piles
+    OH[OpeningHand] --> D[Deck]
+    OH --> H[Hand]
+    D --> DR[DrawResult]
+    D --> MR[MillResult]
+    DP[DiscardPile]
+  end
+  subgraph Randomness
+    SRS[SeededRandomSource] -->|implements| IRS[IRandomSource]
+  end
+  subgraph Setup
+    SR[SetupRules]
+    V["Validators + TownLegalitySpecification"]
+  end
+  subgraph Catalog
+    CAT[ICardCatalog]
+  end
+  subgraph Costs
+    BCC[BuildingCostCalculator]
+  end
+  subgraph Zones
+    BZ[BuildingZone]
+    TZ[TownsfolkZone]
+  end
+  subgraph Cards
+    CI[CardInstance]
+    CD[CardDefinition]
+  end
+  D --> IRS
+  OH --> IRS
+  OH --> SR
+  D --> CI
+  H --> CI
+  DP --> CI
+  BCC --> BZ
+  BZ --> CI
+  TZ --> CI
+  V --> CD
+  CAT --> CD
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class OH,D,H,DR,MR,DP,SRS,IRS cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Dependency Injection of a seam</strong></td><td><code>IRandomSource</code> / <code>SeededRandomSource</code></td>
+      <td>All chance flows through one interface. Fixing the seed makes tests deterministic and lets a whole game be replayed from its seed and action log.</td></tr>
+    <tr><td><strong>Immutable collection object</strong></td><td><code>Deck</code>, <code>Hand</code>, <code>DiscardPile</code></td>
+      <td>Same approach as the zones: every operation returns a new object, so a rejected action can't half-change a pile.</td></tr>
+    <tr><td><strong>Result object</strong></td><td><code>DrawResult</code>, <code>MillResult</code></td>
+      <td>An operation that both changes the deck and yields cards returns both together. An empty deck yields "no card" instead of an exception, because deck-out is judged at the start of Upkeep.</td></tr>
+    <tr><td><strong>State-carrying value</strong></td><td><code>OpeningHand</code> (<code>MulliganUsed</code>)</td>
+      <td>The once-per-game rule is enforced by the value itself. A second <code>Mulligan</code> call throws.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>IRandomSource</code> / <code>SeededRandomSource</code> <span class="tag">new</span></td><td>The engine's only randomness, wrapping a seeded <code>System.Random</code>.</td></tr>
+    <tr><td><code>Deck</code> <span class="tag">new</span></td><td>Draw pile (index 0 is the top). Fisher–Yates <code>Shuffle</code>, <code>Draw</code>, <code>Mill(n)</code> (mills what is available) and <code>AddToBottom</code>. Cards entering are reset to face-down and unused.</td></tr>
+    <tr><td><code>Hand</code> <span class="tag">new</span></td><td>Hidden cards. <code>Add</code>, <code>Remove</code> and <code>Get</code> by instance id.</td></tr>
+    <tr><td><code>DiscardPile</code> <span class="tag">new</span></td><td>Ordered history of discarded cards, with status cleared. Ready for "return from discard" effects.</td></tr>
+    <tr><td><code>DrawResult</code> / <code>MillResult</code> <span class="tag">new</span></td><td>New deck plus the cards that moved.</td></tr>
+    <tr><td><code>OpeningHand</code> <span class="tag">new</span></td><td><code>Deal</code> draws 6. <code>Mulligan(ids, random)</code> follows the exact <code>Rules.md</code> order, at most once.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">106 tests passing</span> (offline runner). Covered: the same seed gives the same order; a second mulligan is rejected;
+  drawing or milling from an empty deck does not throw; returned cards are never redrawn and come back into the deck.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

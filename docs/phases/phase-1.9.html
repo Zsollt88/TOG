@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.9 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.9: Effect framework + simple cards</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespaces <code>Effects</code>, <code>Hooks</code>, <code>Game.Resolution</code> and <code>Game.Restrictions</code></p>
+
+  <h2>Goal</h2>
+  <p>Turn printed abilities into executable data, and add the two remaining core actions: <strong>Activate a card</strong> and <strong>Play a person or event</strong>.
+  Proved against three real cards:</p>
+  <div class="card"><table>
+    <tr><th>Card</th><th>Printed text</th><th>Authored as</th></tr>
+    <tr><td><code>Furnace</code></td><td>Produce: 1 common resource</td><td><code>ProductionYield = 1 common</code>, no effects</td></tr>
+    <tr><td><code>Alloy</code></td><td>Activate and pay 1 common + 1 gold, then produce 1 rare</td><td><code>OnActivate · Instant · GainResource(1 rare)</code>, activation cost 1 gold + 1 common</td></tr>
+    <tr><td><code>Drilling down</code></td><td>Cost 2 gold + 1 common. Gain 3 rare resources.</td><td>Event: <code>OnPlay · Instant · GainResource(3 rare)</code>, then discarded</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  CardData["TownsOfGyul.CardData (Phase 2)"] -.->|"deserializes EffectDefinition"| Domain
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Domain namespaces</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  Game["Game (engine, handlers, TurnFlow)"] --> Resolution["Game.Resolution"]
+  Game --> Restrictions["Game.Restrictions"]
+  Resolution --> Hooks
+  Resolution --> Effects
+  Restrictions --> Cards
+  Game --> Setup
+  Game --> Piles
+  Game --> Costs
+  Game --> Zones
+  Game --> Catalog
+  Cards --> Effects
+  Effects --> CardsValues["Cards (ResourceAmount, CardCost)"]
+  Costs --> Zones
+  Zones --> Cards
+  Piles --> Randomness
+  Piles --> Cards
+  Setup --> Cards
+  Catalog --> Cards
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Resolution,Restrictions,Hooks,Effects cur;
+  </pre></div>
+  <p class="legend">Card <em>data</em> (<code>Effects</code>) never depends on the engine. Behaviour lives in <code>Game.Resolution</code>, so <code>cards.effects.json</code> can be loaded with no engine in sight.</p>
+
+  <h2>Dependency graph: activating a card</h2>
+  <div class="card"><pre class="mermaid">
+sequenceDiagram
+  participant UI as Caller
+  participant GE as GameEngine
+  participant AH as ActivateCardHandler
+  participant PC as ProductionCalculator
+  participant MP as ModifierPipeline
+  participant ER as EffectResolver
+  participant EH as GainResourceHandler
+  UI->>GE: Apply(state, ActivateCardAction)
+  GE->>AH: Validate (turn, in play, face-up, unused, option, X, cost)
+  AH-->>GE: null (legal)
+  GE->>AH: Execute
+  AH->>PC: Calculate(printed option)
+  PC->>MP: Run(query, printed)
+  MP-->>PC: value after modifiers (none yet)
+  AH->>ER: Resolve(OnActivate effects)
+  ER->>EH: Apply(context, GainResource)
+  EH-->>ER: new state
+  ER-->>AH: new state
+  AH-->>GE: new state
+  GE->>GE: append to log, TurnFlow.Advance
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Strategy</strong></td><td><code>IEffectActionHandler</code> per <code>EffectAction</code> record</td>
+      <td>Each verb ("gain resource", "gain VP", ...) is one small class. New card verbs add a record plus a handler and change nothing else.</td></tr>
+    <tr><td><strong>Chain of Responsibility</strong></td><td><code>ModifierPipeline</code>, <code>IModifier</code>, <code>IModifierSource</code></td>
+      <td>The Golden Rule: a value starts at the printed rule and each modifier in play may adjust it. <code>HookPoint</code> names the five allowed hooks.</td></tr>
+    <tr><td><strong>Registry</strong></td><td><code>CustomEffectHandler</code> + <code>ICustomEffect</code></td>
+      <td>An escape hatch for non-decomposable cards. An unknown id throws, because it is a content bug, not a game state.</td></tr>
+    <tr><td><strong>Registry of evaluators</strong></td><td><code>PlayRestrictionChecker</code> + <code>IPlayRestrictionEvaluator</code></td>
+      <td>Restriction data stays in <code>Cards</code>. Evaluation needs <code>Player</code>, so it lives in <code>Game</code>, with no type switch (Open/Closed).</td></tr>
+    <tr><td><strong>Parameter object</strong></td><td><code>EffectContext</code>, <code>ProductionQuery</code></td>
+      <td>Handlers and modifiers get one stable argument that can grow (targets, X) without breaking signatures.</td></tr>
+    <tr><td><strong>Data/behaviour separation</strong></td><td><code>Domain.Effects</code> vs <code>Domain.Game.Resolution</code></td>
+      <td>D4: effects are hand-authored JSON. Data records must be serializable and engine-agnostic.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>EffectDefinition</code> <span class="tag">filled in</span></td><td><code>Trigger</code> · <code>Duration</code> · <code>Action</code> · optional <code>ActivationCost</code> (allowed on <code>OnActivate</code> only). <code>Target</code> arrives in 1.11.</td></tr>
+    <tr><td><code>EffectTrigger</code>, <code>EffectDuration</code>, <code>EffectRecipient</code> <span class="tag">new</span></td><td>When it fires, how long it lasts, and who receives it (self or opponent).</td></tr>
+    <tr><td><code>EffectAction</code> → <code>GainResource</code>, <code>GainVictoryPoints</code>, <code>CustomEffect</code> <span class="tag">new</span></td><td>The first verbs of the closed vocabulary.</td></tr>
+    <tr><td><code>HookPoint</code>, <code>IModifier</code>, <code>IModifierSource</code>, <code>ModifierPipeline</code> <span class="tag">new</span></td><td>Generic hook machinery used by every Golden Rule override.</td></tr>
+    <tr><td><code>ProductionQuery</code>, <code>ProductionCalculator</code> <span class="tag">new</span></td><td>The <code>ProductionCalculation</code> hook: the chosen printed option, then the modifiers.</td></tr>
+    <tr><td><code>EffectContext</code>, <code>EffectResolver</code>, <code>*Handler</code> <span class="tag">new</span></td><td>Run all of a card's effects for one trigger.</td></tr>
+    <tr><td><code>ActivateCardAction</code> + handler <span class="tag">new</span></td><td>Face-up, unused, own card. Checks the OR-option and X, pays activation costs, adds production, taps, then runs <code>OnActivate</code>.</td></tr>
+    <tr><td><code>PlayCardAction</code> + handler <span class="tag">new</span></td><td>Person or event from hand: X, cost, prerequisites, restrictions, capacity, then placement (an event is discarded unless <code>WhileInPlay</code>), then <code>OnPlay</code>.</td></tr>
+    <tr><td><code>PlayRestrictionChecker</code>, <code>MaxCopiesInPlayEvaluator</code> <span class="tag">new</span></td><td><code>Hunter</code>'s limit, counted across both zones (Question 6: blocks a third).</td></tr>
+    <tr><td><code>PaymentRules</code> <span class="tag">new</span></td><td>Shared "X fits the cost" and "can afford" checks.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">163 tests passing</span> (offline runner). Covered: activating <code>Furnace</code> produces and taps it, and it can be reused only after Upkeep; <code>Alloy</code> needs its cost paid;
+  <code>Drilling down</code> gives 3 rare and goes to the discard pile; OR-production picks the chosen option; capacity, <code>Hunter</code> and the custom-effect registry all behave as specified.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

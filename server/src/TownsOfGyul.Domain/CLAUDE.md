@@ -4,13 +4,14 @@
   zone are six *instances* of one *definition*, and several cards depend on counting them
   (`Furnace operator` produces per active Furnace; `Hunter` forbids more than two of itself in
   play). The Domain models both: an immutable `CardDefinition` catalog entry (with
-  `BuildingDefinition`/`PersonDefinition`/`EventDefinition` subtypes) and a mutable
-  `CardInstance` game-state entity, many of which may share one `DefinitionId`. `IsFaceUp` and
+  `BuildingDefinition`/`PersonDefinition`/`EventDefinition` subtypes) and an immutable
+  `CardInstance` record updated through `with`, many of which may share one `DefinitionId`. `IsFaceUp` and
   `IsUsed` are independent state on an instance — "used" is the Upkeep-cleared tap, "face-up" is
   whether a building has been revealed.
 - **Building cost is computed, not stored.** A building's cost is a function of game state (how
   many same-level buildings are already face-up), not a property of the card — modeled as
-  `IBuildingCostCalculator(GameState, BuildingLevel)`, not a field on the card record. Persons and
+  `IBuildingCostCalculator.RevealCost(BuildingZone, BuildingLevel)` / `PlacementCost(BuildingLevel)`
+  (it takes only the zone, not the whole `GameState`), not a field on the card record. Persons and
   Events *do* carry real per-card costs, which is why they're separate record types rather than
   one record with a permanently-null cost field. Capacity is likewise face-up-only: buildings that
   are face-down occupy slots and count toward level limits but grant no capacity or production.
@@ -33,5 +34,19 @@
   `CostCalculation` · `ProductionCalculation` · `CapacityCalculation` · `ScoringCalculation` ·
   `DrawStep`. Naming them up front is what stops the Golden Rule from becoming an open-ended
   rabbit hole — a new effect should modify one of these five, not invent a sixth ad hoc.
+
+## Namespace map (dependencies point downward only)
+
+- `Game` — `GameEngine` (`Apply(state, action)`), `TurnFlow`, `GameState`/`Player`, `GameFactory`,
+  `GameEngineFactory` (composition root). `Game.Actions` = commands, `Game.Handlers` = one handler
+  per command, `Game.Resolution` = effect handlers + production/scoring hooks + `TargetResolver`,
+  `Game.Costs` = cost hook, `Game.Restrictions` = `PlayRestriction` evaluators.
+- `Hooks` — `HookPoint`, `IModifier`, `IModifierSource`, `ModifierPipeline` (Chain of Responsibility).
+- `Setup`, `Catalog`, `Piles`, `Randomness`, `Costs`, `Zones` — rules building blocks.
+- `Effects` — effect *data* only (serializable, engine-agnostic). `Cards` — definitions, instances, values.
+
+New card verb = an `EffectAction` record in `Effects` + an `IEffectActionHandler` in
+`Game.Resolution`, registered in `GameEngineFactory`. New player action = a `GameAction` record +
+an `IGameActionHandler`. Neither changes `GameEngine` or `TurnFlow`.
 
 This project must never reference ASP.NET Core (see root `CLAUDE.md`).

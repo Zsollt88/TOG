@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.11 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.11: Targeting + variable X</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespaces <code>Effects</code>, <code>Game.Resolution</code> and <code>Game.Costs</code> · <strong>completes Phase 1</strong></p>
+
+  <h2>Goal</h2>
+  <p>Effects that touch specific cards, and costs that depend on a paid X. The engine <em>validates</em> a player's picks and <em>finds</em> automatic targets itself. It never pauses to ask, so it stays a pure <code>(state, action) =&gt; state</code> function.</p>
+  <div class="card"><table>
+    <tr><th>Card</th><th>Printed text</th><th>Authored as</th></tr>
+    <tr><td><code>Trading burrow</code></td><td>Choose one of your opponent's active buildings; gain what it produces (not VP). Your opponent gains 1 VP immediately.</td>
+      <td><code>OnActivate · GainTargetProduction</code> with target <code>Opponent · active building · PlayerChosen · Exactly(1)</code>, plus <code>OnActivate · GainVictoryPoints(1, Opponent)</code></td></tr>
+    <tr><td><code>Engineer</code></td><td>Pay X gold. Reduce the building cost of a selected building by X.</td>
+      <td><code>OnActivate · ThisRound · ModifyCost</code>, activation cost <code>X gold</code>, target <code>Self · face-down building · PlayerChosen · Exactly(1)</code></td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  CardData["TownsOfGyul.CardData (Phase 2)"] -.-> Domain
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: Domain at the end of Phase 1</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Game
+    GEF[GameEngineFactory] --> GE[GameEngine]
+    GE --> H["Handlers: KeepHand, Mulligan, Pass,<br/>AddOrReplaceBuilding, RevealBuilding,<br/>ActivateCard, PlayCard"]
+    GE --> TF[TurnFlow]
+    GF[GameFactory]
+    WC[WinConditions]
+    TF --> WC
+  end
+  subgraph Resolution["Game.Resolution"]
+    ER[EffectResolver] --> TR[TargetResolver]
+    ER --> EAH["Effect handlers: GainResource, GainVictoryPoints,<br/>GainVictoryPointsPerCard, GainTargetProduction,<br/>ModifyProduction, ModifyCost, SetStatus, Custom"]
+    PC[ProductionCalculator]
+    SC[ScoringCalculator]
+    TR --> TFM[TargetFilterMatcher]
+  end
+  subgraph GCosts["Game.Costs"]
+    BCS[BuildingCostService] --> TCS[TimedCostSource]
+    TCS --> CR[CostReduction]
+  end
+  subgraph Restrictions["Game.Restrictions"]
+    PRC[PlayRestrictionChecker]
+  end
+  subgraph Hooks
+    MP[ModifierPipeline]
+  end
+  H --> ER
+  H --> PC
+  H --> BCS
+  H --> PRC
+  TF --> ER
+  PC --> MP
+  SC --> MP
+  BCS --> MP
+  BCS --> BCC["BuildingCostCalculator (Costs)"]
+  GF --> Setup["Setup validators"]
+  GF --> Piles["Piles: Deck, Hand, OpeningHand"]
+  H --> Zones["Zones + CapacityCalculator"]
+  ER --> Effects["Effects (data)"]
+  Effects --> Cards["Cards (definitions, instances, values)"]
+  Zones --> Cards
+  Setup --> Cards
+  Piles --> Rnd[Randomness]
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class TR,BCS,TCS,CR,TFM cur;
+  </pre></div>
+  <p class="legend">Highlighted: new in 1.11. Each namespace depends only on the ones below it. <code>Effects</code> and <code>Cards</code> (pure data) have no engine dependency.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Payload over suspended state</strong></td><td><code>TargetIds</code> and <code>X</code> on <code>ActivateCardAction</code> / <code>PlayCardAction</code></td>
+      <td>There is no <code>PendingChoice</code> state machine. The UI collects the choices first, so the engine stays a pure function that SignalR never has to pause and resume.</td></tr>
+    <tr><td><strong>Specification</strong></td><td><code>TargetSpec</code> (Owner, Filter, Selection, Count) + <code>TargetFilterMatcher</code></td>
+      <td><em>What</em> is touched is separate from <em>who decides</em>. The constructor rejects nonsense (automatic + exact count, chosen + all).</td></tr>
+    <tr><td><strong>Decorator via hook pipeline</strong></td><td><code>BuildingCostService</code> wraps <code>IBuildingCostCalculator</code></td>
+      <td>The 1.4 calculator is unchanged. The <code>CostCalculation</code> hook adds Engineer's discount on top (Open/Closed, as planned in 1.4).</td></tr>
+    <tr><td><strong>Query for the UI</strong></td><td><code>TargetResolver.HasEnoughTargets</code> / <code>LegalTargets</code></td>
+      <td>"Not enough legal targets" makes a card unplayable. The same query will grey out cards and populate pickers in Phase 3.</td></tr>
+    <tr><td><strong>Strategy (extended)</strong></td><td><code>ModifyCostHandler</code>, <code>GainTargetProductionHandler</code></td>
+      <td>Two new verbs, each one record plus one handler, registered in <code>GameEngineFactory</code>.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>TargetSpec</code>, <code>TargetSelection</code>, <code>TargetCount</code>, <code>TargetCountKind</code> <span class="tag">new</span></td><td>The targeting vocabulary: <code>Exactly(n)</code>, <code>EqualsX</code>, <code>All</code>.</td></tr>
+    <tr><td><code>EffectDefinition.Target</code> <span class="tag">changed</span></td><td>Optional. Null means the effect touches no card.</td></tr>
+    <tr><td><code>CardStateFilter.FaceDown</code> <span class="tag">new</span></td><td>Lets Engineer pick a building that isn't revealed yet.</td></tr>
+    <tr><td><code>TargetResolver</code> <span class="tag">new</span></td><td>Lists legal targets, validates picks (owner, filter, no duplicates, count including X, and no picks for automatic specs) and resolves automatic targets at resolution time.</td></tr>
+    <tr><td><code>ModifyCost</code> + <code>ModifyCostHandler</code> <span class="tag">new</span></td><td>Stores a <code>ThisRound</code> discount remembering the picked building and X.</td></tr>
+    <tr><td><code>GainTargetProduction</code> + handler <span class="tag">new</span></td><td>Copies a target's production <em>through</em> the production hook. The target is not tapped.</td></tr>
+    <tr><td><code>CostQuery</code>, <code>TimedCostSource</code>, <code>CostReduction</code>, <code>BuildingCostService</code> <span class="tag">new</span></td><td>The <code>CostCalculation</code> hook. A reduction takes gold first, then common, then rare (Open Rules Question 11 default).</td></tr>
+    <tr><td><code>ActiveEffect.TargetIds</code> / <code>X</code> <span class="tag">changed</span></td><td>Timed effects now remember what they were aimed at.</td></tr>
+    <tr><td><code>EffectContext.ChosenOption</code> <span class="tag">changed</span></td><td>Carries an OR-production choice to effects such as Trading burrow.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">191 tests passing</span> (offline runner). Covered: wrong-owner, face-down, duplicate and too-many targets are rejected; an <code>Automatic</code> spec with picks is rejected;
+  "no legal target" blocks activation; <code>EqualsX</code> needs exactly X picks; <code>Trading burrow</code> gives the opponent 1 VP and copies production;
+  <code>Engineer</code>'s X lowers only the selected building's cost, only this round, and can't exceed the gold paid.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
