@@ -12,6 +12,10 @@
   (`'One' | 'Two'`, `'I' | 'II' | 'III'`). `Remote<T>` is the shared loading/ready/error union.
 - `src/hooks/` — data-fetching / stateful logic. Components never call `src/api/` directly.
 - `src/components/` — presentational components; receive state via props.
+- `src/components/board/` — the table: `Board` → `PhaseBar` + one `PlayerPanel` per seat (viewer at
+  the bottom) → `BuildingZone` (by level), `CardRow` (townsfolk, discard, own hand), `Hand`.
+  `CardTile` draws a card from its catalog definition; an undefined definition means hidden and
+  renders as a back. `format.ts` holds the card-text formatting ("1 gold + X rare", "… or …").
 - `src/state/` — app-wide client state. `Screen` picks the screen; there is no router.
 - `src/test/` — Vitest setup plus `fakeServer.ts` (a routed `fetch` stub that returns 404 for unknown
   routes, and DTO fixture builders). Tests sit beside their code as `*.test.ts(x)`.

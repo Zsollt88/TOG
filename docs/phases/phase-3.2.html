@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3.2 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 3.2: Read-only board</h1>
+  <p class="sub">Towns of G'yul · <code>client/src/components/board/</code> · second of four Phase 3 sections</p>
+
+  <h2>Goal</h2>
+  <p>Draw the whole table from one <code>GameView</code> and the static card catalog, showing exactly what the server sends and nothing more. Actions come in 3.3.</p>
+
+  <h2>Dependency graph: board</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  GS[GameScreen] -->|"view as: spectator / one / two"| UG[useGame]
+  GS --> Board
+  Board --> PB[PhaseBar]
+  Board -->|"opponent on top, viewer at bottom"| PP[PlayerPanel]
+  PP --> BZ["BuildingZone (by level)"]
+  PP --> CR["CardRow: townsfolk, discard"]
+  PP --> Hand
+  Hand -->|"own hand"| CR
+  Hand -->|"hand = null"| Back["CardTile backs × handCount"]
+  BZ --> CT[CardTile]
+  CR --> CT
+  CT --> F["format.ts"]
+  Cat["Catalog (useCatalog)"] -.->|"definitionId → definition"| CT
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Board,PB,PP,BZ,CR,Hand,Back,CT,F cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Flyweight on the client</strong></td><td><code>CardTile</code> + <code>Catalog</code></td>
+      <td>Instances carry only ids and flags. The text, cost and production come from the shared definition, the same split as the Domain's definitions and instances.</td></tr>
+    <tr><td><strong>Hidden = no definition</strong></td><td><code>CardTile definition={undefined}</code></td>
+      <td>A redacted card has nothing to look up, so it can only render as a back. The client can't show what it was never sent.</td></tr>
+    <tr><td><strong>Composition</strong></td><td><code>CardRow</code> reused for townsfolk, discard and own hand</td>
+      <td>One component per idea; the zones differ only in label and empty text.</td></tr>
+    <tr><td><strong>Pure formatting</strong></td><td><code>format.ts</code></td>
+      <td>Card wording ("1 common + X rare", OR-production) is tested without rendering.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">27 client tests passing</span> (16 → 27), plus a strict build and oxlint with no warnings. The board tests cover: the viewer's hand shown while the opponent's is only backs; a redacted face-down building drawn as a back in its level; an own face-down building showing its details and marked face down; pending, used and blocked markers; seating order; the current phase and actor; resources and VP; "View as" refetching for the chosen seat. The TS unions were checked against the real <code>/api/cards</code> and <code>/api/games</code> JSON.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
