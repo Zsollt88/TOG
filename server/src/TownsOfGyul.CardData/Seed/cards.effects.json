@@ -1,0 +1,170 @@
+{
+  "furnace": {},
+  "drill house": {},
+  "alloy": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "activationCost": { "gold": 1, "common": 1 },
+        "action": { "type": "GainResource", "amount": { "rare": 1 } }
+      }
+    ]
+  },
+  "trading burrow": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": { "type": "GainTargetProduction" },
+        "target": {
+          "owner": "Opponent",
+          "filter": { "category": "Building", "state": "Active" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      },
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": { "type": "GainVictoryPoints", "amount": 1, "recipient": "Opponent" }
+      }
+    ]
+  },
+  "lava spinner": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "stone arch dome": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "crystal pipeline network": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "ilirith generator": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 5 } }
+    ]
+  },
+  "voice of the father": {
+    "prerequisites": ["Father of the Machine City"],
+    "pending": true
+  },
+  "enterance of the deep world": {
+    "prerequisites": ["Chief Engineer", "Chief Engineer"],
+    "pending": true
+  },
+  "work harder": { "pending": true },
+  "irritating polution": { "pending": true },
+  "drilling down": {
+    "effects": [
+      { "trigger": "OnPlay", "duration": "Instant", "action": { "type": "GainResource", "amount": { "rare": 3 } } }
+    ]
+  },
+  "enhanced furnace": { "pending": true },
+  "chant of the father": { "pending": true },
+  "technical dominance": { "pending": true },
+  "alternative building process": { "pending": true },
+  "furnace operator": { "pending": true },
+  "operator supervisor": { "pending": true },
+  "engineer": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "activationCost": { "variable": "Gold" },
+        "action": { "type": "ModifyCost" },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Building", "state": "FaceDown" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  },
+  "chief engineer": { "pending": true },
+  "father of the machine city": { "pending": true },
+  "ice hut": {},
+  "trading post": {},
+  "hunter's lodge": { "pending": true },
+  "port": { "pending": true },
+  "ice obelisk": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "trading house": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "fishing net weaver": {
+    "effects": [
+      { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
+    ]
+  },
+  "glory of the north": { "pending": true },
+  "chapel of the ice": {
+    "prerequisites": ["Fisher of dead fish"],
+    "pending": true
+  },
+  "blizzard": { "pending": true },
+  "delayed cargo": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "NextOpponentRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Opponent",
+          "filter": { "category": "Building", "level": "I" },
+          "modification": "ProduceNothing"
+        }
+      }
+    ]
+  },
+  "instigate strike": { "pending": true },
+  "with a fair wind": { "pending": true },
+  "big game": { "pending": true },
+  "export dominance": { "pending": true },
+  "power of ice": { "pending": true },
+  "ice fisherman": {},
+  "hunter": {
+    "restrictions": [{ "type": "MaxCopiesInPlay", "limit": 2 }],
+    "pending": true
+  },
+  "fisher of dead fish": {
+    "effects": [
+      {
+        "trigger": "Continuous",
+        "duration": "WhileInPlay",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "category": "Person", "faction": "Worker" },
+          "modification": "AddToEachProducedKind",
+          "amount": 1
+        }
+      },
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": {
+          "type": "GainVictoryPointsPerCard",
+          "perCard": 1,
+          "filter": { "category": "Building", "faction": "Religious", "state": "Active" }
+        }
+      }
+    ]
+  },
+  "sailor": { "pending": true },
+  "captain": { "pending": true },
+  "wanderer merchant": {},
+  "snow whisperer": { "pending": true }
+}

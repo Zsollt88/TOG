@@ -43,8 +43,11 @@ TOG/
 │   │   ├── TownsOfGyul.Domain/     # pure rules engine, zero web dependencies
 │   │   ├── TownsOfGyul.CardData/   # card catalog + JSON seed data
 │   │   └── TownsOfGyul.Api/        # ASP.NET Core Web API (+ Hubs/ later)
+│   ├── tools/
+│   │   └── TownsOfGyul.CardConverter/  # Cards/*.md -> seed JSON
 │   └── tests/
 │       ├── TownsOfGyul.Domain.Tests/
+│       ├── TownsOfGyul.CardData.Tests/
 │       └── TownsOfGyul.Api.IntegrationTests/
 ├── Cards/                          # card text — the authoring source
 └── Rules.md                        # the tabletop rules this implements
@@ -70,6 +73,9 @@ npm run dev
 # Tests
 cd server
 dotnet test
+
+# After editing anything in Cards/, regenerate the card seed
+dotnet run --project tools/TownsOfGyul.CardConverter
 ```
 
 ## Roadmap

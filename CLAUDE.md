@@ -102,13 +102,16 @@ TOG/
 ├── PLAN.md                               # gitignored phase-by-phase build roadmap (scratch)
 ├── client/                               # Vite + React + TS — see client/CLAUDE.md
 │   └── src/{api,components,hooks,state,types}/
-└── server/                               # TownsOfGyul.sln; Api + Domain exist so far
+└── server/                               # TownsOfGyul.sln
     ├── src/
     │   ├── TownsOfGyul.Domain/           # pure C# rules engine, zero web deps
-    │   ├── TownsOfGyul.CardData/         # card catalog + JSON seed data
+    │   ├── TownsOfGyul.CardData/         # seed JSON + catalog loader — see its CLAUDE.md
     │   └── TownsOfGyul.Api/              # ASP.NET Core Web API (+ Hubs/ later)
+    ├── tools/
+    │   └── TownsOfGyul.CardConverter/    # Cards/*.md -> Seed/cards.text.json
     └── tests/
         ├── TownsOfGyul.Domain.Tests/
+        ├── TownsOfGyul.CardData.Tests/   # catalog integrity, parser, seed-driven game
         └── TownsOfGyul.Api.IntegrationTests/
 ```
 
@@ -119,5 +122,4 @@ Add these as each folder is scaffolded (phases per `PLAN.md` §4) — don't pre-
 | Folder | Add CLAUDE.md at | Covers |
 |---|---|---|
 | `client/` | Phase 0 | React/TS conventions, component/hook/state patterns |
-| `server/src/TownsOfGyul.CardData/` | Phase 1–2 | Seed JSON authoring/merge conventions |
 | `server/src/TownsOfGyul.Api/` | Phase 2 | Controller/DTO conventions, `PlayerView` redaction pattern |
