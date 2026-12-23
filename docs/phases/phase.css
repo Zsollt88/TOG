@@ -27,3 +27,4 @@ nav.phases a { color: var(--accent); text-decoration: none; border: 1px solid va
 nav.phases a[aria-current] { background: var(--new); font-weight: 600; }
 .status-ok { color: var(--accent); font-weight: 600; }
 .status-pending { color: #b5651d; font-weight: 600; }
+.status-warn { color: #b54708; }

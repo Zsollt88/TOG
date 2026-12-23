@@ -26,6 +26,7 @@ export function BuildingZone({ buildings, catalog, renderActions }: BuildingZone
                 .map((building) => (
                   <CardTile
                     key={building.instanceId}
+                    instanceId={building.instanceId}
                     definition={lookup(catalog, building.definitionId)}
                     isUsed={building.isUsed}
                     isBlocked={building.isBlocked}

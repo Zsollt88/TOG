@@ -377,3 +377,73 @@ button.action,
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+/* ---------- Phase 3.4: targeting, playability, game over ---------- */
+
+/* An unplayable hand card is grey and ignores clicks (PLAN §3.3). */
+.card:has(> .card-actions--unplayable) {
+  filter: grayscale(1);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* An ability without enough targets: red ✗ cursor plus a tooltip with the shortfall. */
+button.action--no-targets {
+  position: relative;
+  opacity: 0.6;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M5 5L19 19M19 5L5 19' stroke='%23d92d20' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") 12 12,
+    not-allowed;
+}
+
+button.action--no-targets:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--error);
+  color: #fff;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.card--target {
+  cursor: pointer;
+  outline: 2px dashed var(--ok);
+  outline-offset: 2px;
+}
+
+.card--picked {
+  outline-style: solid;
+  outline-width: 3px;
+}
+
+.choice,
+.game-over {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--ok);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.choice h3,
+.game-over h2 {
+  margin: 0;
+}
+
+.choice input[type='number'] {
+  width: 80px;
+  font: inherit;
+  padding: 4px 8px;
+}
+
+.choice__buttons {
+  display: flex;
+  gap: 12px;
+}

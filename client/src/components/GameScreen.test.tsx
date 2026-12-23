@@ -136,16 +136,6 @@ describe('GameScreen hot-seat flow', () => {
       expect(play).toHaveAttribute('title', 'You can not pay this cost.')
     })
 
-    it('holds back options that need a choice until targeting exists', async () => {
-      stubFetch(activationRoutes([option('Activate', { cardId: 'b1', productionOptionCount: 2 })]))
-      await sitDown()
-
-      const activate = within(screen.getByRole('article', { name: 'Furnace' })).getByRole('button', { name: 'Activate' })
-
-      expect(activate).toBeDisabled()
-      expect(activate.getAttribute('title')).toContain('Phase 3.4')
-    })
-
     it("never puts buttons on the opponent's cards", async () => {
       const withTheirs = { ...activationOne, players: [activationOne.players[0], player('Two', { buildings: [{ ...furnace, instanceId: 'b9' }] })] }
       stubFetch(

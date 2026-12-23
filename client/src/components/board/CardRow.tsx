@@ -21,6 +21,7 @@ export function CardRow({ label, cards, catalog, emptyText, renderActions }: Car
         {cards.map((card) => (
           <CardTile
             key={card.instanceId}
+            instanceId={card.instanceId}
             definition={catalog.cards.get(card.definitionId)}
             isUsed={card.isUsed}
             isBlocked={card.isBlocked}
