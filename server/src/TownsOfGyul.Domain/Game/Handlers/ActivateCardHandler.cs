@@ -49,7 +49,7 @@ public sealed class ActivateCardHandler : GameActionHandler<ActivateCardAction>
         }
 
         CardDefinition definition = _catalog.Get(card.DefinitionId);
-        IReadOnlyList<EffectDefinition> abilities = ActivatedAbilities(definition);
+        IReadOnlyList<EffectDefinition> abilities = CardAbilities.Activated(definition);
         if (definition.ProductionYield is null && abilities.Count == 0)
         {
             return "That card has nothing to activate.";
@@ -86,7 +86,7 @@ public sealed class ActivateCardHandler : GameActionHandler<ActivateCardAction>
         Player player = state.GetPlayer(action.Player);
         CardInstance card = player.FindInPlay(action.CardId)!;
         CardDefinition definition = _catalog.Get(card.DefinitionId);
-        IReadOnlyList<EffectDefinition> abilities = ActivatedAbilities(definition);
+        IReadOnlyList<EffectDefinition> abilities = CardAbilities.Activated(definition);
 
         // Production is read before tapping, so modifiers see the card as it was.
         ProductionQuery query = new ProductionQuery(state, action.Player, card, definition);
@@ -102,10 +102,6 @@ public sealed class ActivateCardHandler : GameActionHandler<ActivateCardAction>
         return _effects.Resolve(tapped, action.Player, card.InstanceId, definition, EffectTrigger.OnActivate, action.X, action.TargetIds, action.ChosenOption);
     }
 
-    private static IReadOnlyList<EffectDefinition> ActivatedAbilities(CardDefinition definition)
-    {
-        return definition.Effects.Where(effect => effect.Trigger == EffectTrigger.OnActivate).ToArray();
-    }
 
     private static string? CheckOption(Production? production, int option)
     {

@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import type { CardDefinitionView } from '../types/cards'
 import type { GameView, PlayerView } from '../types/game'
+import type { ActionOptionView, ActionOptionsView } from '../types/options'
 
 // A fetch stub routing by method + path; unknown routes answer 404 so a typo fails loudly.
 export interface FakeRoute {
@@ -80,4 +81,24 @@ export function gameView(overrides: Partial<GameView> = {}): GameView {
     players: [player('One'), player('Two', { townId: 'Ice Tusk' })],
     ...overrides,
   }
+}
+
+export function option(kind: ActionOptionView['kind'], overrides: Partial<ActionOptionView> = {}): ActionOptionView {
+  return {
+    kind,
+    cardId: null,
+    replacedBuildingId: null,
+    cost: { gold: 0, common: 0, rare: 0 },
+    xResource: null,
+    maxX: 0,
+    productionOptionCount: 0,
+    targets: null,
+    available: true,
+    reason: null,
+    ...overrides,
+  }
+}
+
+export function optionsView(seat: 'One' | 'Two', options: ActionOptionView[]): ActionOptionsView {
+  return { gameId: 'g-1', seat, options }
 }

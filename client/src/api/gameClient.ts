@@ -1,4 +1,5 @@
 import type { ActionRequest, CreateGameRequest, GameCreatedResponse, GameView, PlayerId } from '../types/game'
+import type { ActionOptionsView } from '../types/options'
 import { getJson, postJson } from './http'
 
 // The /api/games resource.
@@ -23,4 +24,10 @@ export async function fetchGame(gameId: string, seat: PlayerId | null, signal?: 
 export async function postAction(gameId: string, action: ActionRequest, signal?: AbortSignal): Promise<GameView> {
   const url = `${gamesUrl}/${encodeURIComponent(gameId)}/actions`
   return postJson<GameView>(url, action, signal)
+}
+
+// What a seat could do now; only ask for the seat on screen, the answer names its hand cards.
+export async function fetchOptions(gameId: string, seat: PlayerId, signal?: AbortSignal): Promise<ActionOptionsView> {
+  const url = `${gamesUrl}/${encodeURIComponent(gameId)}/options?seat=${seat}`
+  return getJson<ActionOptionsView>(url, signal)
 }

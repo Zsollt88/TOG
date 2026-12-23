@@ -313,3 +313,67 @@ button:disabled {
 .card__pending {
   color: var(--error);
 }
+
+/* ---------- Phase 3.3: actions and hot-seat ---------- */
+
+.table {
+  display: grid;
+  gap: 16px;
+}
+
+.turn-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.turn-bar p {
+  margin: 0;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+button.action,
+.replace select {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.handover {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 48px 16px;
+}
+
+.mulligan {
+  display: grid;
+  gap: 12px;
+}
+
+.mulligan__card {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.mulligan__buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

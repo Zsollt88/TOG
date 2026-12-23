@@ -3,6 +3,7 @@ using TownsOfGyul.Domain.Catalog;
 using TownsOfGyul.Domain.Costs;
 using TownsOfGyul.Domain.Game.Costs;
 using TownsOfGyul.Domain.Game.Handlers;
+using TownsOfGyul.Domain.Game.Options;
 using TownsOfGyul.Domain.Game.Resolution;
 using TownsOfGyul.Domain.Game.Restrictions;
 using TownsOfGyul.Domain.Hooks;
@@ -35,6 +36,15 @@ public static class GameEngineFactory
         };
 
         return new GameEngine(handlers, new TurnFlow(catalog, effects));
+    }
+
+    // What a seat could do now, dry-run through the given engine (UI hints, Phase 6 AI).
+    public static ActionOptionsQuery CreateOptionsQuery(ICardCatalog catalog, GameEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(engine);
+        BuildingCostService costs = CreateBuildingCostService(new BuildingCostCalculator());
+        return new ActionOptionsQuery(engine, catalog, new TargetResolver(catalog), costs);
     }
 
     // Production hook sources: continuous effects in play, then timed effects.
