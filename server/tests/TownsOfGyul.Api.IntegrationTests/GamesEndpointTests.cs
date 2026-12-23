@@ -97,7 +97,18 @@ public sealed class GamesEndpointTests : IClassFixture<ApiFactory>
         Assert.Equal(PlayerId.One, after.Viewer);
         Assert.Equal(TurnPhase.Activation, after.Phase);
         Assert.Equal(PlayerId.Two, after.ActivePlayer);
-        Assert.Equal(new ResourceView(0, 1, 0), after.Players[0].Resources);
+        // The 5 starting gold plus the furnace's 1 common.
+        Assert.Equal(new ResourceView(5, 1, 0), after.Players[0].Resources);
+    }
+
+    [Fact]
+    public async Task A_new_game_starts_both_players_with_five_gold()
+    {
+        Guid gameId = await ApiJson.CreatePresetGame(_client);
+
+        GameView view = await ApiJson.GetView(_client, gameId);
+
+        Assert.All(view.Players, player => Assert.Equal(new ResourceView(5, 0, 0), player.Resources));
     }
 
     [Fact]

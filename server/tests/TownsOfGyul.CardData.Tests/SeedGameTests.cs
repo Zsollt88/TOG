@@ -43,7 +43,8 @@ public sealed class SeedGameTests
 
         PlacedBuilding furnace = state.PlayerOne.Buildings.Buildings.First(building => building.Card.IsFaceUp);
         state = Apply(engine, state, new ActivateCardAction(PlayerId.One, furnace.Card.InstanceId));
-        Assert.Equal(new ResourceAmount(Common: 1), state.PlayerOne.Resources);
+        // The 5 starting gold plus the furnace's 1 common.
+        Assert.Equal(new ResourceAmount(Gold: 5, Common: 1), state.PlayerOne.Resources);
 
         state = Apply(engine, state, new PassAction(PlayerId.Two));
         state = Apply(engine, state, new PassAction(PlayerId.One));

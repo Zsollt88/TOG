@@ -47,7 +47,7 @@ flowchart TB
   <h2>Verification</h2>
   <p><span class="status-ok">55 client tests</span> (42 → 55; the e2e file is opt-in) plus <span class="status-ok">290 server tests</span>. Strict build and oxlint have no warnings. Covered: an exact target picked on the board; X with "equals X" picks; the OR-production choice; cancel; the red ✗ with its tooltip, ignoring clicks; a greyed unplayable hand card; game-over winner and draw.</p>
   <p>Opt-in play-throughs against the real API, through the real UI, with 5 bot configurations: every game reached the game-over screen (196–331 UI steps, 73–121 handovers, no card on screen during any handover).</p>
-  <p class="status-warn"><strong>Open:</strong> every game ended in a deck-out draw at 0 VP. With the current cards no gold can be earned, so no VP source can be reached. This is rules question 12 in <code>CLAUDE.md</code> and needs a design ruling before a play-through can end in a win.</p>
+  <p><strong>Follow-up (starting gold):</strong> with the current cards no gold could be earned, so every game ended in a 0–0 deck-out draw. That was rules question 12. It is now ruled: each player starts with 5 gold. With that rule, the UI play-throughs end in 50-VP wins (195–375 UI steps).</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <script src="phase.js"></script>
