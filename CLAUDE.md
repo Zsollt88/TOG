@@ -60,6 +60,10 @@ first. Append anything newly discovered here rather than settling it ad hoc.
 6. **`Hunter`'s self-limit** — "You do not have more than two Hunter in the play area at the same
    time" is a `PlayRestriction`, not an effect. Confirm it blocks *playing* a third rather than
    discarding one.
+7. **Prerequisites that aren't card names** — *Ruled:* `Irritating polution` now requires a
+   Scientist townfolk with capacity cost 4 or higher, because townsfolk have no level. That rule
+   and `Enhanced furnace`'s townfolk "whose name contains the word Engineer" can't be expressed as
+   `Prerequisites` names, so each needs a `PlayRestriction` kind when the card is authored.
 
 ## Coding Conventions
 

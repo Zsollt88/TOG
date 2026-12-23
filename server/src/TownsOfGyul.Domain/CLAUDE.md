@@ -4,8 +4,8 @@
   zone are six *instances* of one *definition*, and several cards depend on counting them
   (`Furnace operator` produces per active Furnace; `Hunter` forbids more than two of itself in
   play). The Domain models both: an immutable `CardDefinition` catalog entry (with
-  `BuildingDefinition`/`PersonDefinition`/`EventDefinition` subtypes) and a mutable
-  `CardInstance` game-state entity, many of which may share one `DefinitionId`. `IsFaceUp` and
+  `BuildingDefinition`/`PersonDefinition`/`EventDefinition` subtypes) and an immutable
+  `CardInstance` record updated through `with`, many of which may share one `DefinitionId`. `IsFaceUp` and
   `IsUsed` are independent state on an instance — "used" is the Upkeep-cleared tap, "face-up" is
   whether a building has been revealed.
 - **Building cost is computed, not stored.** A building's cost is a function of game state (how
