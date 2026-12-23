@@ -1,18 +1,18 @@
 using TownsOfGyul.Domain.Cards;
 using TownsOfGyul.Domain.Catalog;
-using TownsOfGyul.Domain.Costs;
+using TownsOfGyul.Domain.Game.Costs;
 using TownsOfGyul.Domain.Game.Actions;
 using TownsOfGyul.Domain.Zones;
 
 namespace TownsOfGyul.Domain.Game.Handlers;
 
-// Pays the escalating reveal cost and turns a face-down building face-up.
+// Pays the escalating reveal cost (after cost modifiers) and turns a face-down building face-up.
 public sealed class RevealBuildingHandler : GameActionHandler<RevealBuildingAction>
 {
     private readonly ICardCatalog _catalog;
-    private readonly IBuildingCostCalculator _costs;
+    private readonly BuildingCostService _costs;
 
-    public RevealBuildingHandler(ICardCatalog catalog, IBuildingCostCalculator costs)
+    public RevealBuildingHandler(ICardCatalog catalog, BuildingCostService costs)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(costs);
@@ -47,7 +47,7 @@ public sealed class RevealBuildingHandler : GameActionHandler<RevealBuildingActi
             return missing;
         }
 
-        ResourceAmount cost = _costs.RevealCost(player.Buildings, building.Level);
+        ResourceAmount cost = _costs.RevealCost(state, action.Player, building);
         if (!player.Resources.Covers(cost))
         {
             return "You can not pay to reveal this building.";
@@ -62,7 +62,7 @@ public sealed class RevealBuildingHandler : GameActionHandler<RevealBuildingActi
         PlacedBuilding building = player.Buildings.Get(action.BuildingId);
 
         // The price is read before the reveal, so this building doesn't count itself.
-        ResourceAmount cost = _costs.RevealCost(player.Buildings, building.Level);
+        ResourceAmount cost = _costs.RevealCost(state, action.Player, building);
         CardInstance revealed = building.Card with { IsFaceUp = true };
 
         Player changed = player with

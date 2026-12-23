@@ -61,18 +61,24 @@ public sealed class ActivateCardHandler : GameActionHandler<ActivateCardAction>
             return optionProblem;
         }
 
-        if (action.TargetIds.Count > 0)
-        {
-            return "This card takes no targets.";
-        }
-
         string? xProblem = CheckX(abilities, action.X);
         if (xProblem is not null)
         {
             return xProblem;
         }
 
-        return PaymentRules.CheckAffordable(player, TotalCost(abilities, action.X));
+        string? payProblem = PaymentRules.CheckAffordable(player, TotalCost(abilities, action.X));
+        if (payProblem is not null)
+        {
+            return payProblem;
+        }
+
+        if (!_effects.Targets.HasEnoughTargets(state, action.Player, abilities))
+        {
+            return "There are not enough legal targets for this ability.";
+        }
+
+        return _effects.Targets.Validate(state, action.Player, abilities, action.TargetIds, action.X);
     }
 
     protected override GameState Execute(GameState state, ActivateCardAction action)
@@ -93,7 +99,7 @@ public sealed class ActivateCardHandler : GameActionHandler<ActivateCardAction>
         };
 
         GameState tapped = state.WithPlayer(paid);
-        return _effects.Resolve(tapped, action.Player, card.InstanceId, definition, EffectTrigger.OnActivate, action.X, action.TargetIds);
+        return _effects.Resolve(tapped, action.Player, card.InstanceId, definition, EffectTrigger.OnActivate, action.X, action.TargetIds, action.ChosenOption);
     }
 
     private static IReadOnlyList<EffectDefinition> ActivatedAbilities(CardDefinition definition)

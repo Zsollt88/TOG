@@ -2,12 +2,14 @@ using TownsOfGyul.Domain.Cards;
 
 namespace TownsOfGyul.Domain.Effects;
 
-// One printed ability, split into when, how long, what it costs and what it does.
+// One printed ability: when, how long, what it costs, which cards it touches and what it does.
+// A null Target means the effect touches no card.
 public sealed record EffectDefinition(
     EffectTrigger Trigger,
     EffectDuration Duration,
     EffectAction Action,
-    CardCost? ActivationCost = null)
+    CardCost? ActivationCost = null,
+    TargetSpec? Target = null)
 {
     public EffectAction Action { get; } = EnsureNotNull(Action);
 

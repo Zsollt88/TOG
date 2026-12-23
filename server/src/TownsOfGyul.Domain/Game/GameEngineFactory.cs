@@ -1,6 +1,7 @@
 using TownsOfGyul.Domain.Cards;
 using TownsOfGyul.Domain.Catalog;
 using TownsOfGyul.Domain.Costs;
+using TownsOfGyul.Domain.Game.Costs;
 using TownsOfGyul.Domain.Game.Handlers;
 using TownsOfGyul.Domain.Game.Resolution;
 using TownsOfGyul.Domain.Game.Restrictions;
@@ -16,9 +17,10 @@ public static class GameEngineFactory
     {
         ArgumentNullException.ThrowIfNull(catalog);
         IBuildingCostCalculator costs = new BuildingCostCalculator();
+        BuildingCostService hookedCosts = CreateBuildingCostService(costs);
         ICapacityCalculator capacity = new CapacityCalculator();
         ProductionCalculator production = CreateProductionCalculator(catalog);
-        EffectResolver effects = CreateEffectResolver(catalog, customEffects ?? Array.Empty<ICustomEffect>());
+        EffectResolver effects = CreateEffectResolver(catalog, production, customEffects ?? Array.Empty<ICustomEffect>());
         PlayRestrictionChecker restrictions = new PlayRestrictionChecker(new IPlayRestrictionEvaluator[] { new MaxCopiesInPlayEvaluator() });
 
         List<IGameActionHandler> handlers = new List<IGameActionHandler>
@@ -27,7 +29,7 @@ public static class GameEngineFactory
             new MulliganHandler(),
             new PassHandler(),
             new AddOrReplaceBuildingHandler(catalog, costs),
-            new RevealBuildingHandler(catalog, costs),
+            new RevealBuildingHandler(catalog, hookedCosts),
             new ActivateCardHandler(catalog, production, effects),
             new PlayCardHandler(catalog, capacity, restrictions, effects)
         };
@@ -58,7 +60,23 @@ public static class GameEngineFactory
         return new ScoringCalculator(sources);
     }
 
+    // Cost hook sources: running cost reductions such as Engineer's.
+    public static BuildingCostService CreateBuildingCostService(IBuildingCostCalculator printed)
+    {
+        IModifierSource<CostQuery, ResourceAmount>[] sources = new IModifierSource<CostQuery, ResourceAmount>[]
+        {
+            new TimedCostSource()
+        };
+
+        return new BuildingCostService(printed, sources);
+    }
+
     public static EffectResolver CreateEffectResolver(ICardCatalog catalog, IEnumerable<ICustomEffect> customEffects)
+    {
+        return CreateEffectResolver(catalog, CreateProductionCalculator(catalog), customEffects);
+    }
+
+    public static EffectResolver CreateEffectResolver(ICardCatalog catalog, ProductionCalculator production, IEnumerable<ICustomEffect> customEffects)
     {
         ScoringCalculator scoring = CreateScoringCalculator();
         IEffectActionHandler[] handlers = new IEffectActionHandler[]
@@ -68,9 +86,11 @@ public static class GameEngineFactory
             new GainVictoryPointsPerCardHandler(catalog, scoring),
             new ModifyProductionHandler(),
             new SetStatusHandler(),
+            new ModifyCostHandler(),
+            new GainTargetProductionHandler(catalog, production),
             new CustomEffectHandler(customEffects)
         };
 
-        return new EffectResolver(handlers);
+        return new EffectResolver(handlers, new TargetResolver(catalog));
     }
 }

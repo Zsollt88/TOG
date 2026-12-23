@@ -57,6 +57,8 @@ public static class TargetFilterMatcher
                 return card.IsUsed;
             case CardStateFilter.Unused:
                 return !card.IsUsed;
+            case CardStateFilter.FaceDown:
+                return !card.IsFaceUp;
             default:
                 throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown card state filter.");
         }

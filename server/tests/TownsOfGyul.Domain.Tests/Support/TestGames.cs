@@ -56,6 +56,10 @@ public static class TestGames
             SliceCards.LavaSpinner(),
             SliceCards.FisherOfDeadFish(),
             SliceCards.DelayedCargo(),
+            SliceCards.TradingBurrow(),
+            SliceCards.Engineer(),
+            SliceCards.HuntersCall(),
+            SliceCards.Strike(),
             TestDefinitions.Building("chapel", BuildingLevel.I, faction: Faction.Religious),
             TestDefinitions.Person("fisher", production: Production.Single(new ResourceAmount(Common: 1))),
             TestDefinitions.Building("deep world", BuildingLevel.III, prerequisites: new[] { "chief engineer", "chief engineer" })
