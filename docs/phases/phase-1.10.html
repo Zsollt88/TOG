@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.10 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.10: Recurring, continuous and timed effects</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespaces <code>Effects</code>, <code>Game</code> and <code>Game.Resolution</code></p>
+
+  <h2>Goal</h2>
+  <p>Effects that outlive a single action: income every Scoring phase, always-on modifiers, debuffs with a round window, and the Blocked status.</p>
+  <div class="card"><table>
+    <tr><th>Card</th><th>Printed text</th><th>Authored as</th></tr>
+    <tr><td><code>Lava spinner</code></td><td>Produce 2 VP in the Scoring phase</td><td><code>OnScoring · GainVictoryPoints(2)</code></td></tr>
+    <tr><td><code>Fisher of dead fish</code></td><td>Your Worker townsfolk produce +1 of each resource type. +1 VP per active Religious building at Scoring.</td>
+      <td><code>Continuous · WhileInPlay · ModifyProduction(Self, Worker persons, +1 each kind)</code> and <code>OnScoring · GainVictoryPointsPerCard(1, active Religious buildings)</code></td></tr>
+    <tr><td><code>Delayed cargo</code></td><td>Level I buildings don't produce in the opponent's next round</td><td><code>OnPlay · NextOpponentRound · ModifyProduction(Opponent, level I buildings, nothing)</code></td></tr>
+    <tr><td><em>Blocked</em> (Open Rules Question 3)</td><td>No VP at Scoring, and not "active"</td><td><code>SetStatus(Blocked)</code>, the <code>BlockedSourceScoresNothing</code> hook rule, and <code>CardStateFilter.Active</code> excluding Blocked</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+
+  <h2>Dependency graph: hooks and effect sources</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  TF[TurnFlow] -->|"Score: OnScoring effects"| ER[EffectResolver]
+  TF -->|"Upkeep: expire"| AE["GameState.ActiveEffects"]
+  ER --> GVP[GainVictoryPointsHandler]
+  ER --> GVPC[GainVictoryPointsPerCardHandler]
+  ER --> MPH[ModifyProductionHandler]
+  ER --> SSH[SetStatusHandler]
+  GVP --> VPR[VictoryPointRules]
+  GVPC --> VPR
+  GVPC --> TFM[TargetFilterMatcher]
+  VPR --> SC[ScoringCalculator]
+  SC --> MP1["ModifierPipeline&lt;ScoringQuery,int&gt;"]
+  MP1 --> BSN[BlockedSourceScoresNothing]
+  MPH -->|"stores"| AE
+  PC[ProductionCalculator] --> MP2["ModifierPipeline&lt;ProductionQuery,ResourceAmount&gt;"]
+  MP2 --> CPS[ContinuousProductionSource]
+  MP2 --> TPS[TimedProductionSource]
+  CPS -->|"reads cards in play"| PM[ProductionModifier]
+  TPS -->|"reads"| AE
+  TPS --> PM
+  PM --> TFM
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class GVPC,MPH,SSH,VPR,TFM,SC,BSN,CPS,TPS,PM,AE cur;
+  </pre></div>
+  <p class="legend">Highlighted: new or reworked in 1.10. <code>TurnFlow</code> now depends on <code>EffectResolver</code> and the catalog, wired in <code>GameEngineFactory</code>.</p>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Chain of Responsibility</strong></td><td>production and scoring pipelines</td>
+      <td>Both hooks start from the printed value and pass through every applicable modifier. A new override is a new source, never an edit to the calculators.</td></tr>
+    <tr><td><strong>Live re-evaluation (no cached modifiers)</strong></td><td><code>ContinuousProductionSource</code></td>
+      <td>Continuous effects are re-read from the cards in play on every query, so <code>Fisher</code> boosts Workers played after it. No subscribe/unsubscribe bookkeeping is needed.</td></tr>
+    <tr><td><strong>Event-sourced timed state</strong></td><td><code>ActiveEffect</code> (first and last round)</td>
+      <td>A timed effect outlives its card (<code>Delayed cargo</code> is already discarded). It is stored as data with a round window, and Upkeep drops expired ones.</td></tr>
+    <tr><td><strong>Rule as a modifier</strong></td><td><code>BlockedSourceScoresNothing</code></td>
+      <td>The Question 3 ruling lives in one place on the Scoring hook. Every VP-at-Scoring handler goes through <code>VictoryPointRules</code>, so none can bypass it.</td></tr>
+    <tr><td><strong>Specification (reused)</strong></td><td><code>TargetFilter</code> + <code>TargetFilterMatcher</code></td>
+      <td>One "does this card match?" rule shared by production modifiers, per-card VP and (in 1.11) targeting.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>TargetFilter</code>, <code>CardStateFilter</code> <span class="tag">new</span></td><td>Category, faction, card id, level and state (Any, Active, Used, Unused). <code>Active</code> means face-up and not Blocked.</td></tr>
+    <tr><td><code>ModifyProduction</code>, <code>ProductionModification</code> <span class="tag">new</span></td><td>Whose cards (self or opponent), which cards (filter) and how (+N per produced kind, or nothing).</td></tr>
+    <tr><td><code>GainVictoryPointsPerCard</code> <span class="tag">new</span></td><td>VP equal to the number of matching cards times the amount per card.</td></tr>
+    <tr><td><code>SetStatus</code> <span class="tag">new</span></td><td>Adds a status flag (Blocked) to the targeted cards. Upkeep clears it.</td></tr>
+    <tr><td><code>ActiveEffect</code>, <code>GameState.ActiveEffects</code> <span class="tag">new</span></td><td>Timed effects with a round window. <code>ThisRound</code> = the current round; <code>NextOpponentRound</code> = the next round.</td></tr>
+    <tr><td><code>ProductionModifier</code>, <code>ContinuousProductionSource</code>, <code>TimedProductionSource</code> <span class="tag">new</span></td><td>Feed <code>ModifyProduction</code> effects into the production hook.</td></tr>
+    <tr><td><code>ScoringQuery</code>, <code>ScoringCalculator</code>, <code>BlockedSourceScoresNothing</code> <span class="tag">new</span></td><td>The <code>ScoringCalculation</code> hook and the Blocked rule.</td></tr>
+    <tr><td><code>VictoryPointRules</code>, <code>GainVictoryPointsPerCardHandler</code>, <code>ModifyProductionHandler</code>, <code>SetStatusHandler</code> <span class="tag">new</span></td><td>Effect strategies for the new verbs.</td></tr>
+    <tr><td><code>TurnFlow.Score</code> <span class="tag">filled in</span></td><td>Runs each active card's <code>OnScoring</code> effects, starting player first. Upkeep also expires timed effects.</td></tr>
+    <tr><td><code>Player.ActiveCardsInPlay</code> <span class="tag">new</span></td><td>Face-up buildings plus townsfolk: the cards whose abilities count.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">173 tests passing</span> (offline runner). Covered: <code>Lava spinner</code> scores every round, but not while face-down or Blocked;
+  <code>Fisher</code> boosts Worker townsfolk played later, but not buildings or the opponent's cards, and scores only <em>active</em> Religious buildings;
+  <code>Delayed cargo</code> affects only the opponent, only in the next round, then expires; Blocked clears at Upkeep.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

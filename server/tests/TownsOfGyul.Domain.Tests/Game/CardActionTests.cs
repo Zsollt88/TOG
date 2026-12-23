@@ -211,7 +211,7 @@ public sealed class CardActionTests
     {
         EffectDefinition custom = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.Instant, new CustomEffect("double-vp"));
         EventDefinition card = TestDefinitions.Event("strange omen", effects: new[] { custom });
-        EffectResolver resolver = GameEngineFactory.CreateEffectResolver(new ICustomEffect[] { new DoubleVictoryPoints() });
+        EffectResolver resolver = GameEngineFactory.CreateEffectResolver(TestGames.Catalog(), new ICustomEffect[] { new DoubleVictoryPoints() });
         GameState state = Start();
         state = state.WithPlayer(state.PlayerOne with { VictoryPoints = 4 });
 
@@ -225,7 +225,7 @@ public sealed class CardActionTests
     {
         EffectDefinition custom = new EffectDefinition(EffectTrigger.OnPlay, EffectDuration.Instant, new CustomEffect("missing"));
         EventDefinition card = TestDefinitions.Event("strange omen", effects: new[] { custom });
-        EffectResolver resolver = GameEngineFactory.CreateEffectResolver(Array.Empty<ICustomEffect>());
+        EffectResolver resolver = GameEngineFactory.CreateEffectResolver(TestGames.Catalog(), Array.Empty<ICustomEffect>());
 
         Assert.Throws<InvalidOperationException>(() => resolver.Resolve(Start(), PlayerId.One, Guid.NewGuid(), card, EffectTrigger.OnPlay, 0, Array.Empty<Guid>()));
     }

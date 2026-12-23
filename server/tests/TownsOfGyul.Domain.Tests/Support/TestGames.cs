@@ -53,6 +53,11 @@ public static class TestGames
             TestDefinitions.Person("chief engineer", capacityCost: 2),
             TestDefinitions.Person("hunter", restrictions: new PlayRestriction[] { new MaxCopiesInPlay(2) }),
             SliceCards.LanternFestival(),
+            SliceCards.LavaSpinner(),
+            SliceCards.FisherOfDeadFish(),
+            SliceCards.DelayedCargo(),
+            TestDefinitions.Building("chapel", BuildingLevel.I, faction: Faction.Religious),
+            TestDefinitions.Person("fisher", production: Production.Single(new ResourceAmount(Common: 1))),
             TestDefinitions.Building("deep world", BuildingLevel.III, prerequisites: new[] { "chief engineer", "chief engineer" })
         };
 

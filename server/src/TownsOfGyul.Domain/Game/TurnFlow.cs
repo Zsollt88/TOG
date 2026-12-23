@@ -1,4 +1,8 @@
+using System.Collections.Immutable;
 using TownsOfGyul.Domain.Cards;
+using TownsOfGyul.Domain.Catalog;
+using TownsOfGyul.Domain.Effects;
+using TownsOfGyul.Domain.Game.Resolution;
 using TownsOfGyul.Domain.Game.Actions;
 using TownsOfGyul.Domain.Piles;
 using TownsOfGyul.Domain.Zones;
@@ -9,6 +13,17 @@ namespace TownsOfGyul.Domain.Game;
 // and once both passed run Scoring, check for a winner, then start the next round.
 public sealed class TurnFlow
 {
+    private readonly ICardCatalog _catalog;
+    private readonly EffectResolver _effects;
+
+    public TurnFlow(ICardCatalog catalog, EffectResolver effects)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(effects);
+        _catalog = catalog;
+        _effects = effects;
+    }
+
     // Called after every accepted action.
     public GameState Advance(GameState state, GameAction action)
     {
@@ -72,15 +87,33 @@ public sealed class TurnFlow
         return StartRound(scored);
     }
 
-    // Round VP from cards; filled in by the effect phases (1.10).
+    // Runs every OnScoring effect in play, starting player first.
     private GameState Score(GameState state)
     {
-        return state;
+        GameState current = state;
+        PlayerId[] order = new[] { state.StartingPlayer, state.StartingPlayer.Opponent() };
+
+        foreach (PlayerId id in order)
+        {
+            // A snapshot, so cards changed by scoring effects are not scored twice.
+            CardInstance[] sources = current.GetPlayer(id).ActiveCardsInPlay().ToArray();
+            foreach (CardInstance source in sources)
+            {
+                CardDefinition definition = _catalog.Get(source.DefinitionId);
+                current = _effects.Resolve(current, id, source.InstanceId, definition, EffectTrigger.OnScoring, 0, Array.Empty<Guid>());
+            }
+        }
+
+        return current;
     }
 
     private GameState StartRound(GameState state)
     {
-        GameState upkeep = state with { Phase = TurnPhase.Upkeep, Round = state.Round + 1 };
+        int round = state.Round + 1;
+
+        // Timed effects whose last round has passed are dropped.
+        ImmutableList<ActiveEffect> stillRunning = state.ActiveEffects.RemoveAll(active => active.LastRound < round);
+        GameState upkeep = state with { Phase = TurnPhase.Upkeep, Round = round, ActiveEffects = stillRunning };
 
         // Rules question 4: deck-out is judged here, before the Upkeep draw.
         GameOutcome? outcome = WinConditions.CheckDeckOut(upkeep);
