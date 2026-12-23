@@ -6,16 +6,16 @@ namespace TownsOfGyul.Domain.Tests.Support;
 // Minimal card definitions for tests; only the fields a test cares about are parameters.
 public static class TestDefinitions
 {
-    public static BuildingDefinition Building(string id, BuildingLevel level, string? townId = "8th", Production? production = null, IReadOnlyList<EffectDefinition>? effects = null)
+    public static BuildingDefinition Building(string id, BuildingLevel level, string? townId = "8th", Production? production = null, IReadOnlyList<EffectDefinition>? effects = null, IReadOnlyList<string>? prerequisites = null, Faction faction = Faction.Worker)
     {
         return new BuildingDefinition(
             level,
             id,
             id,
             townId,
-            Faction.Worker,
+            faction,
             production,
-            Array.Empty<string>(),
+            prerequisites ?? Array.Empty<string>(),
             Array.Empty<PlayRestriction>(),
             string.Empty,
             effects ?? Array.Empty<EffectDefinition>());

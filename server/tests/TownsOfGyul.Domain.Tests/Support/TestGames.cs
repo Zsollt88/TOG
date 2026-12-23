@@ -1,8 +1,9 @@
 using TownsOfGyul.Domain.Cards;
 using TownsOfGyul.Domain.Game;
 using TownsOfGyul.Domain.Game.Actions;
-using TownsOfGyul.Domain.Game.Handlers;
+using TownsOfGyul.Domain.Catalog;
 using TownsOfGyul.Domain.Setup;
+using TownsOfGyul.Domain.Zones;
 
 namespace TownsOfGyul.Domain.Tests.Support;
 
@@ -37,16 +38,50 @@ public static class TestGames
         return new GameFactory(new CardInstanceFactory(), new StarterBuildingZoneValidator(), new DeckValidator());
     }
 
-    public static GameEngine Engine(params IGameActionHandler[] extraHandlers)
+    // Every card the test games use, looked up by the engine.
+    public static InMemoryCardCatalog Catalog()
     {
-        List<IGameActionHandler> handlers = new List<IGameActionHandler>
+        CardDefinition[] cards = new CardDefinition[]
         {
-            new PassHandler(),
-            new KeepHandHandler(),
-            new MulliganHandler()
+            TestDefinitions.Building("furnace", BuildingLevel.I),
+            TestDefinitions.Building("workshop", BuildingLevel.I),
+            TestDefinitions.Building("alloy", BuildingLevel.II),
+            TestDefinitions.Building("forge", BuildingLevel.III),
+            TestDefinitions.Person("miner"),
+            TestDefinitions.Person("chief engineer", capacityCost: 2),
+            TestDefinitions.Building("deep world", BuildingLevel.III, prerequisites: new[] { "chief engineer", "chief engineer" })
         };
-        handlers.AddRange(extraHandlers);
-        return new GameEngine(handlers, new TurnFlow());
+
+        return new InMemoryCardCatalog(cards);
+    }
+
+    public static GameEngine Engine()
+    {
+        return GameEngineFactory.CreateStandard(Catalog());
+    }
+
+    public static GameState GiveResources(GameState state, PlayerId id, ResourceAmount amount)
+    {
+        Player player = state.GetPlayer(id);
+        return state.WithPlayer(player with { Resources = player.Resources + amount });
+    }
+
+    // Puts a fresh copy of a card into a player's hand and returns its id.
+    public static (GameState State, Guid CardId) PutInHand(GameState state, PlayerId id, string definitionId)
+    {
+        CardInstance card = new CardInstanceFactory().Create(definitionId, Zone.Hand);
+        Player player = state.GetPlayer(id);
+        GameState changed = state.WithPlayer(player with { Hand = player.Hand.Add(card) });
+        return (changed, card.InstanceId);
+    }
+
+    // Puts a card straight into the townsfolk zone, ignoring capacity.
+    public static GameState PutInTownsfolk(GameState state, PlayerId id, string definitionId, int capacityCost = 0)
+    {
+        CardInstance card = new CardInstanceFactory().Create(definitionId, Zone.Townsfolk) with { IsFaceUp = true };
+        Player player = state.GetPlayer(id);
+        TownsfolkZone townsfolk = player.Townsfolk.Add(new TownsfolkEntry(card, capacityCost), int.MaxValue);
+        return state.WithPlayer(player with { Townsfolk = townsfolk });
     }
 
     public static GameState NewGame(int seed = 1, PlayerId startingPlayer = PlayerId.One)
