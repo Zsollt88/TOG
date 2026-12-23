@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TownsOfGyul.CardConverter</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TownsOfGyul.CardData\TownsOfGyul.CardData.csproj" />
+  </ItemGroup>
+
+</Project>

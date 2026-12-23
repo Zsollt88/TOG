@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>TownsOfGyul.CardData</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TownsOfGyul.Domain\TownsOfGyul.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- Embedded so the API and tests load the seed without caring about file paths. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Seed\cards.text.json" LogicalName="TownsOfGyul.CardData.Seed.cards.text.json" />
+    <EmbeddedResource Include="Seed\cards.effects.json" LogicalName="TownsOfGyul.CardData.Seed.cards.effects.json" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2.1 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 2.1: Card data pipeline</h1>
+  <p class="sub">Towns of G'yul · new project <code>TownsOfGyul.CardData</code> · converter <code>tools/TownsOfGyul.CardConverter</code> · first half of Phase 2</p>
+
+  <h2>Goal</h2>
+  <p>Turn the Markdown in <code>Cards/</code> into a validated <code>ICardCatalog</code> the engine can run on (PLAN.md §3.5, D4).
+  Card <em>text</em> stays in Markdown. How a card <em>behaves</em> is hand-authored JSON keyed by card id. The two are merged at startup, and the merge <strong>fails fast</strong>, listing every problem at once.</p>
+  <div class="card"><table>
+    <tr><th>Step</th><th>What happens</th></tr>
+    <tr><td>1. Normalize</td><td>The Markdown is fixed at source: canonical field names (<code>Gold</code>, not <code>Gold cost</code>), <code>X</code> instead of <code>x</code>, one field per line ending in a comma, and the spellings <code>Scientist</code>, <code>Religious</code>, <code>Captain</code> and <code>8th_Townsfolks.md</code>.</td></tr>
+    <tr><td>2. Convert</td><td><code>CardFolderReader</code> reads <code>Cards/&lt;Town&gt;/*.md</code>. The folder name is the <code>TownId</code> and the file suffix sets the category. The output is <code>Seed/cards.text.json</code> (45 cards). <code>--check</code> exits 1 when the committed file is stale.</td></tr>
+    <tr><td>3. Author</td><td><code>Seed/cards.effects.json</code> has an entry for every card: prerequisites, restrictions, effects, or <code>"pending": true</code>.</td></tr>
+    <tr><td>4. Merge</td><td><code>CardCatalogLoader</code> → <code>SeedValidator</code> → <code>SeedCardCatalog</code>, or one <code>CardCatalogException</code> listing every error.</td></tr>
+  </table></div>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2.2"| CardData
+  Api -.->|"Phase 2.2"| Domain
+  Conv["tools/TownsOfGyul.CardConverter"] --> CardData["TownsOfGyul.CardData"]
+  CardData --> Domain["TownsOfGyul.Domain"]
+  CDT["TownsOfGyul.CardData.Tests"] --> CardData
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  MD[("Cards/*.md")] -.->|read| Conv
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class CardData,Conv,CDT cur;
+  </pre></div>
+
+  <h2>Dependency graph: inside CardData</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Markdown
+    CFR[CardFolderReader] --> MCP[MarkdownCardParser]
+    MCP --> RCR[RawCardReader]
+    MCP --> RTP[ResourceTextParser]
+  end
+  subgraph Text
+    CT["CardText, CostText, ResourceText"]
+    CTS[CardTextSerializer]
+  end
+  subgraph Rules
+    CR["CardRules, EffectEntry, ActionEntry…"]
+    RM[RulesMapper]
+  end
+  subgraph Catalog
+    CCL[CardCatalogLoader] --> SV[SeedValidator]
+    SV --> CDB[CardDefinitionBuilder]
+    CCL --> SCC[SeedCardCatalog]
+  end
+  Presets["Presets/StarterPresets"] --> SCC
+  MCP --> CT
+  CDB --> RM
+  RM --> CR
+  CDB --> CT
+  SCC --> IMC["Domain: InMemoryCardCatalog"]
+  RM --> DE["Domain: Effects + Cards"]
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Anti-corruption layer</strong></td><td><code>Rules/*Entry</code> DTOs + <code>RulesMapper</code></td>
+      <td>The JSON shape has its own types, so the Domain's <code>Effects</code> stay plain records with no serializer attributes. The Domain constructors still guard the invariants: an automatic target with an exact count is reported against the card id.</td></tr>
+    <tr><td><strong>Repository + Decorator</strong></td><td><code>SeedCardCatalog</code> wraps <code>InMemoryCardCatalog</code></td>
+      <td>It is still an <code>ICardCatalog</code> for the engine, and adds <code>IsPending(id)</code> so the UI can say "ability not implemented yet".</td></tr>
+    <tr><td><strong>Collecting validator (fail fast, fail once)</strong></td><td><code>SeedValidator</code></td>
+      <td>Every broken entry is reported in one run, not one per restart.</td></tr>
+    <tr><td><strong>Generated file + staleness test</strong></td><td>converter <code>--check</code>, <code>Committed_card_text_matches_the_markdown</code></td>
+      <td>The JSON can't silently drift from the Markdown it came from.</td></tr>
+    <tr><td><strong>Strict deserialization</strong></td><td><code>SeedJson.Options</code>: <code>UnmappedMemberHandling.Disallow</code></td>
+      <td>A typo such as <code>"prerequisite"</code> fails at startup instead of being dropped without a sound.</td></tr>
+  </table></div>
+
+  <h2>Authoring status</h2>
+  <div class="card"><table>
+    <tr><th>State</th><th>Cards</th></tr>
+    <tr><td>Authored effects (14)</td><td>The Phase 1 slice (<code>Alloy</code>, <code>Drilling down</code>, <code>Lava spinner</code>, <code>Fisher of dead fish</code>, <code>Delayed cargo</code>, <code>Trading burrow</code>, <code>Engineer</code>) plus the fixed-VP scoring buildings of the same archetype (<code>Stone arch dome</code>, <code>Crystal pipeline network</code>, <code>Ilirith generator</code>, <code>Ice obelisk</code>, <code>Trading house</code>, <code>Fishing net weaver</code>)</td></tr>
+    <tr><td>No ability (6)</td><td><code>Furnace</code>, <code>Drill house</code>, <code>Ice Hut</code>, <code>Trading post</code>, <code>Ice fisherman</code>, <code>Wanderer merchant</code></td></tr>
+    <tr><td>Pending, Phase 4 (25)</td><td>Everything else. Prerequisites (<code>Voice of the Father</code>, <code>Enterance of the Deep World</code>, <code>Chapel of the Ice</code>) and <code>Hunter</code>'s <code>MaxCopiesInPlay(2)</code> are already wired.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">246 tests passing</span> (191 Domain + 55 CardData, offline runner, since NuGet access was pending). Covered: the shipped seed loads 22 + 23 cards for two towns; every printed card has an entry and every entry a card; the Markdown parses OR-production, X costs, X-production and CRLF; drift is rejected (unknown field, building with a cost, bad level/faction, two X costs);
+  every validator error is reported at once; the slice cards equal their Phase 1 definitions; both towns' presets are legal; and a cross-town game plays a full round on the real catalog. The staleness test also runs as <code>CardConverter --check</code>.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
