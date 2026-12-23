@@ -43,12 +43,16 @@ public static class TestGames
     {
         CardDefinition[] cards = new CardDefinition[]
         {
-            TestDefinitions.Building("furnace", BuildingLevel.I),
+            SliceCards.Furnace(),
+            SliceCards.Alloy(),
+            SliceCards.DrillingDown(),
+            SliceCards.DrillHouse(),
             TestDefinitions.Building("workshop", BuildingLevel.I),
-            TestDefinitions.Building("alloy", BuildingLevel.II),
             TestDefinitions.Building("forge", BuildingLevel.III),
             TestDefinitions.Person("miner"),
             TestDefinitions.Person("chief engineer", capacityCost: 2),
+            TestDefinitions.Person("hunter", restrictions: new PlayRestriction[] { new MaxCopiesInPlay(2) }),
+            SliceCards.LanternFestival(),
             TestDefinitions.Building("deep world", BuildingLevel.III, prerequisites: new[] { "chief engineer", "chief engineer" })
         };
 
