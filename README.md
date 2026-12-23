@@ -13,7 +13,7 @@ Playable hot-seat in a single browser first, then over the network in real time.
 | Client | React + TypeScript, built with Vite |
 | Server | ASP.NET Core (.NET 10 LTS) Web API |
 | Realtime | SignalR (added in Phase 5) |
-| Tests | xUnit |
+| Tests | xUnit (server), Vitest + Testing Library (client) |
 
 ### Architecture
 
@@ -73,6 +73,8 @@ npm run dev
 # Tests
 cd server
 dotnet test
+cd ../client
+npm test
 
 # After editing anything in Cards/, regenerate the card seed
 dotnet run --project tools/TownsOfGyul.CardConverter
