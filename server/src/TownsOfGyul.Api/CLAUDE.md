@@ -25,7 +25,10 @@ rather than throwing for an expected outcome.
 ## Conventions
 
 - **Wire format:** camelCase properties, enums by their C# name (`"One"`, `"Activation"`, `"II"`),
-  the same as the seed JSON. Action bodies are polymorphic on `"type"` (`ActionRequest.cs`), and the
+  the same as the seed JSON, and strict numbers (`"5"` is rejected). It is defined once in
+  `Json/ApiJsonOptions` and applied to **both** the MVC and the minimal-API (`ConfigureHttpJsonOptions`)
+  options. The OpenAPI generator reads the latter, so setting only one makes the document lie
+  (`OpenApiDocumentTests` guards this). Action bodies are polymorphic on `"type"` (`ActionRequest.cs`), and the
   discriminator may appear anywhere in the object. A new Domain action needs a new `ActionRequest`
   subtype and a case in `ActionRequestMapper`.
 - **Redaction lives in one place: `GameViewFactory`.** A seat sees its own hand and its own
