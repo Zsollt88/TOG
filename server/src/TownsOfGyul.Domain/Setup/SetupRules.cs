@@ -13,6 +13,10 @@ public static class SetupRules
 
     public const int OpeningHandSize = 6;
 
+    // House rule (CLAUDE.md Q8c/Q12): each player starts with 5 gold, so the first gold-gated
+    // reveal or person is reachable. The cards themselves offer no other way to earn gold first.
+    public static ResourceAmount StartingResources { get; } = new ResourceAmount(Gold: 5);
+
     // How many starting buildings of each level go into the building zone (6 + 3 + 1).
     public static int StarterCountFor(BuildingLevel level)
     {

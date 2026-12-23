@@ -33,7 +33,14 @@ public static class TestGames
         return new PlayerSetup(townId, StarterZone(townId), deck);
     }
 
+    // Rule tests count from an empty purse, so every amount they assert is what the action gave.
+    // The 5-gold house rule itself is covered in GameFactoryTests.
     public static GameFactory Factory()
+    {
+        return new GameFactory(new CardInstanceFactory(), new StarterBuildingZoneValidator(), new DeckValidator(), ResourceAmount.None);
+    }
+
+    public static GameFactory StandardFactory()
     {
         return new GameFactory(new CardInstanceFactory(), new StarterBuildingZoneValidator(), new DeckValidator());
     }

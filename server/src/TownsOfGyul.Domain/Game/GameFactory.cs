@@ -14,8 +14,10 @@ public sealed class GameFactory
     private readonly ICardInstanceFactory _instances;
     private readonly StarterBuildingZoneValidator _zoneValidator;
     private readonly DeckValidator _deckValidator;
+    private readonly ResourceAmount _startingResources;
 
-    public GameFactory(ICardInstanceFactory instances, StarterBuildingZoneValidator zoneValidator, DeckValidator deckValidator)
+    // startingResources defaults to the house rule (SetupRules.StartingResources: 5 gold).
+    public GameFactory(ICardInstanceFactory instances, StarterBuildingZoneValidator zoneValidator, DeckValidator deckValidator, ResourceAmount? startingResources = null)
     {
         ArgumentNullException.ThrowIfNull(instances);
         ArgumentNullException.ThrowIfNull(zoneValidator);
@@ -23,6 +25,7 @@ public sealed class GameFactory
         _instances = instances;
         _zoneValidator = zoneValidator;
         _deckValidator = deckValidator;
+        _startingResources = startingResources ?? SetupRules.StartingResources;
     }
 
     // Every problem with both setups, so the caller can show them together.
@@ -86,7 +89,7 @@ public sealed class GameFactory
         return new Player(
             id,
             setup.TownId,
-            ResourceAmount.None,
+            _startingResources,
             VictoryPoints: 0,
             opening.Deck,
             opening.Hand,

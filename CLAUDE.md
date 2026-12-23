@@ -65,7 +65,7 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    `Prerequisites` names, so each needs a `PlayRestriction` kind when the card is authored.
 8. **Round-to-round defaults not in `Rules.md`** — *Default, pending a ruling:* (a) unspent
    resources carry over between rounds; (b) the starting player opens every round's Activation
-   phase; (c) players start the game with no resources and 0 VP.
+   phase; (c) players start the game with 0 VP. Starting resources: 5 gold, ruled in Q12.
 9. **A building added from hand** — *Default, pending a ruling:* it enters the building zone
    face-down and must be revealed (constructed) like any other; a replaced building goes to the
    discard pile. Prerequisites are checked when a building is revealed, counting townsfolk and
@@ -78,12 +78,11 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    pending a ruling:* the selected face-down building's reveal cost is X resources lower for the
    rest of this round, taken from gold first, then common, then rare. `Trading burrow` copies the
    target's production *through* the production hook (a suppressed building gives nothing).
-12. **No reachable gold in the current card pool** — *Found in Phase 3.4, needs a ruling:* every
-   gold source costs gold to get (drill house and trading post are level II, revealed with gold;
-   wanderer merchant's play cost has 1 gold). Players start with nothing (Q8c), and level I
-   buildings and free persons produce only common. Every VP source sits behind gold, so every
-   game ends in a deck-out draw at 0 VP. Candidates: a starting gold amount, a level I gold
-   producer, or a common → gold exchange. Check with the `client/src/e2e` play-through.
+12. **No reachable gold in the current card pool** — *Ruled:* each player starts with **5 gold**
+   (`SetupRules.StartingResources`; this replaces Q8c's empty start). Without it every gold source
+   cost gold first and every game was a 0–0 deck-out draw. *Balance watch:* 8th often stays at
+   0 VP and the 8th mirror still draws, because 8th's only gold source is drill house's OR option.
+   Recheck with the `client/src/e2e` play-through when cards are authored in Phase 4.
 
 ## Coding Conventions
 
