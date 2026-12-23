@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 import type { CardDefinitionView } from '../../types/cards'
 import { formatCost, formatProduction } from './format'
+import { useTargetable } from './targeting'
 
 interface CardTileProps {
+  // Needed to pick the card as a target; hand backs have none.
+  instanceId?: string
   // Undefined when the card is hidden (an opponent's face-down building or hand card).
   definition: CardDefinitionView | undefined
   isUsed?: boolean
@@ -13,12 +16,16 @@ interface CardTileProps {
 }
 
 // One card as it lies on the table. Hidden cards render as a back with no details.
-export function CardTile({ definition, isUsed = false, isBlocked = false, isFaceDown = false, children }: CardTileProps) {
+export function CardTile({ instanceId, definition, isUsed = false, isBlocked = false, isFaceDown = false, children }: CardTileProps) {
+  const target = useTargetable(instanceId)
   if (definition === undefined) {
-    return <div className="card card--back" aria-label="Hidden card" />
+    return <div className={`card card--back ${target.className}`} aria-label="Hidden card" {...target.props} />
   }
 
   const classes = ['card']
+  if (target.className !== '') {
+    classes.push(target.className)
+  }
   if (isUsed) {
     classes.push('card--used')
   }
@@ -30,7 +37,7 @@ export function CardTile({ definition, isUsed = false, isBlocked = false, isFace
   }
 
   return (
-    <article className={classes.join(' ')} aria-label={definition.name}>
+    <article className={classes.join(' ')} aria-label={definition.name} {...target.props}>
       <header className="card__head">
         <strong className="card__name">{definition.name}</strong>
         {definition.level !== null && <span className="card__level">{definition.level}</span>}

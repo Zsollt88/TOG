@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3.4 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 3.4: Targeting, X, playability UX, game over</h1>
+  <p class="sub">Towns of G'yul · <code>client/</code> · last of four Phase 3 sections</p>
+
+  <h2>Goal</h2>
+  <p>Make every option the server offers playable from the UI, mark what can't be played the way PLAN §3.3 asks, and close the game with a result screen.</p>
+
+  <h2>Dependency graph</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  GS[GameScreen] -->|"needsChoice"| CH["state/choice: PendingChoice"]
+  GS --> CP[ChoicePanel]
+  CP -->|"X, OR-production"| CH
+  GS -->|"TargetingContext"| B[Board]
+  B --> CT[CardTile]
+  CT -->|"useTargetable: legal → clickable"| CH
+  CA[CardActions] -->|"lacksTargets → red ✗ + tooltip"| CH
+  CA -->|"no option available → grey card"| CSS[":has(.card-actions--unplayable)"]
+  GS -->|"seatToAct = null"| GO[GameOverPanel]
+  E2E["e2e/playthrough (opt-in)"] -->|"real UI + real API"| GS
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class CH,CP,CT,CA,CSS,GO,E2E cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Pure state transitions</strong></td><td><code>state/choice.ts</code></td>
+      <td>Picking, swapping, X bounds and trimming picks when X drops are plain functions, so they are tested without rendering.</td></tr>
+    <tr><td><strong>Context instead of prop drilling</strong></td><td><code>TargetingContext</code> + <code>useTargetable</code></td>
+      <td>Targets can be on either side, in any zone. The zones stay unchanged, and only <code>CardTile</code> reads the context.</td></tr>
+    <tr><td><strong>Engine data drives the UX</strong></td><td><code>lacksTargets</code>, unplayable cards</td>
+      <td>Grey cards and the red ✗ come from the options' <code>available</code> and legal-target counts. The client never guesses at rules.</td></tr>
+    <tr><td><strong>UI-level property test</strong></td><td><code>e2e/playthrough.test.tsx</code></td>
+      <td>Clicking only what the UI enables, from new game through every handover to the game-over screen, against the real server.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">55 client tests</span> (42 → 55; the e2e file is opt-in) plus <span class="status-ok">290 server tests</span>. Strict build and oxlint have no warnings. Covered: an exact target picked on the board; X with "equals X" picks; the OR-production choice; cancel; the red ✗ with its tooltip, ignoring clicks; a greyed unplayable hand card; game-over winner and draw.</p>
+  <p>Opt-in play-throughs against the real API, through the real UI, with 5 bot configurations: every game reached the game-over screen (196–331 UI steps, 73–121 handovers, no card on screen during any handover).</p>
+  <p class="status-warn"><strong>Open:</strong> every game ended in a deck-out draw at 0 VP. With the current cards no gold can be earned, so no VP source can be reached. This is rules question 12 in <code>CLAUDE.md</code> and needs a design ruling before a play-through can end in a win.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

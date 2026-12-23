@@ -78,6 +78,12 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    pending a ruling:* the selected face-down building's reveal cost is X resources lower for the
    rest of this round, taken from gold first, then common, then rare. `Trading burrow` copies the
    target's production *through* the production hook (a suppressed building gives nothing).
+12. **No reachable gold in the current card pool** — *Found in Phase 3.4, needs a ruling:* every
+   gold source costs gold to get (drill house and trading post are level II, revealed with gold;
+   wanderer merchant's play cost has 1 gold). Players start with nothing (Q8c), and level I
+   buildings and free persons produce only common. Every VP source sits behind gold, so every
+   game ends in a deck-out draw at 0 VP. Candidates: a starting gold amount, a level I gold
+   producer, or a common → gold exchange. Check with the `client/src/e2e` play-through.
 
 ## Coding Conventions
 

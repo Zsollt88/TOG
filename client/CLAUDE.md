@@ -17,11 +17,20 @@
   `CardTile` draws a card from its catalog definition; an undefined definition means hidden and
   renders as a back. `format.ts` holds the card-text formatting ("1 gold + X rare", "… or …").
 - `src/state/` — app-wide client state and pure game helpers. `Screen` picks the screen (no router).
-  `turn.ts` `seatToAct(view)`; `options.ts` groups options by card and builds `ActionRequest`s
+  `turn.ts` `seatToAct(view)`; `choice.ts` is the open choice (X, OR-production, picks) as pure
+  functions, plus `lacksTargets`/`targetShortfall`; `options.ts` groups options by card and builds `ActionRequest`s
   from options only (never invent an action the options endpoint didn't offer).
 - `src/components/actions/` — `CardActions` (buttons per card; refused options stay visible and
   disabled with the engine's reason as `title`), `MulliganPanel`, `TurnBar` (Pass + last refusal).
   The board takes them through its `renderActions(cardId)` slot, for the viewer's own cards only.
+  `ChoicePanel` collects X and the production option; targets are picked on the board through
+  `TargetingContext` (`board/targeting.ts`), which makes legal cards on either side clickable.
+- PLAN §3.3 playability: a hand card with no available option is greyed and ignores clicks
+  (`.card:has(> .card-actions--unplayable)`). An ability refused for too few targets keeps a
+  hoverable `aria-disabled` button with the red ✗ cursor and a `data-tooltip` shortfall.
+- `src/e2e/playthrough.test.tsx` — opt-in full game through the real UI against a running server:
+  `E2E_API=http://localhost:5000 npm test -- e2e` (`E2E_SEED`, `E2E_PASS` vary the bot). Skipped
+  by plain `npm test`.
 - `src/test/` — Vitest setup plus `fakeServer.ts` (a routed `fetch` stub that returns 404 for unknown
   routes, and DTO fixture builders). Tests sit beside their code as `*.test.ts(x)`.
 

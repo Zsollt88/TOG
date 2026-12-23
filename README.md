@@ -75,6 +75,8 @@ cd server
 dotnet test
 cd ../client
 npm test
+# Full game through the UI against a running server (opt-in)
+E2E_API=http://localhost:5000 npm test -- e2e
 
 # After editing anything in Cards/, regenerate the card seed
 dotnet run --project tools/TownsOfGyul.CardConverter
