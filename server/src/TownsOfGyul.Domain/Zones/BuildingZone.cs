@@ -77,6 +77,14 @@ public sealed class BuildingZone
         return new BuildingZone(_buildings.Replace(existing, changed));
     }
 
+    // Applies the same change to every card, e.g. untapping everything at Upkeep.
+    public BuildingZone MapCards(Func<CardInstance, CardInstance> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        IEnumerable<PlacedBuilding> changed = _buildings.Select(building => new PlacedBuilding(change(building.Card), building.Level));
+        return new BuildingZone(changed.ToImmutableList());
+    }
+
     public bool Contains(Guid instanceId)
     {
         return _buildings.Any(building => building.Card.InstanceId == instanceId);
