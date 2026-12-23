@@ -43,7 +43,7 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
         }
 
         CardDefinition definition = _catalog.Get(player.Hand.Get(action.HandCardId).DefinitionId);
-        CardCost? printedCost = PlayCostOf(definition);
+        CardCost? printedCost = CardAbilities.PlayCost(definition);
         if (printedCost is null)
         {
             return "Buildings are placed with the add or replace action.";
@@ -79,7 +79,7 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
             return capacityProblem;
         }
 
-        IEnumerable<EffectDefinition> onPlay = definition.Effects.Where(effect => effect.Trigger == EffectTrigger.OnPlay);
+        IReadOnlyList<EffectDefinition> onPlay = CardAbilities.OnPlay(definition);
         if (!_effects.Targets.HasEnoughTargets(state, action.Player, onPlay))
         {
             return "There are not enough legal targets to play this card.";
@@ -93,7 +93,7 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
         Player player = state.GetPlayer(action.Player);
         CardInstance fromHand = player.Hand.Get(action.HandCardId);
         CardDefinition definition = _catalog.Get(fromHand.DefinitionId);
-        ResourceAmount cost = PlayCostOf(definition)!.Resolve(action.X);
+        ResourceAmount cost = CardAbilities.PlayCost(definition)!.Resolve(action.X);
 
         Player paid = player with
         {
@@ -142,20 +142,5 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
         }
 
         return "Your town does not have enough capacity for this person.";
-    }
-
-    private static CardCost? PlayCostOf(CardDefinition definition)
-    {
-        if (definition is PersonDefinition person)
-        {
-            return person.PlayCost;
-        }
-
-        if (definition is EventDefinition gameEvent)
-        {
-            return gameEvent.PlayCost;
-        }
-
-        return null;
     }
 }

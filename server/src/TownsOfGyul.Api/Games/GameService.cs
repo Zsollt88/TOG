@@ -1,6 +1,7 @@
 using TownsOfGyul.Api.Contracts.Games;
 using TownsOfGyul.Domain.Game;
 using TownsOfGyul.Domain.Game.Actions;
+using TownsOfGyul.Domain.Game.Options;
 using TownsOfGyul.Domain.Setup;
 
 namespace TownsOfGyul.Api.Games;
@@ -13,19 +14,22 @@ public sealed class GameService
     private readonly GameEngine _engine;
     private readonly SetupRequestMapper _setups;
     private readonly ISeedSource _seeds;
+    private readonly ActionOptionsQuery _options;
 
-    public GameService(IGameStore store, GameFactory factory, GameEngine engine, SetupRequestMapper setups, ISeedSource seeds)
+    public GameService(IGameStore store, GameFactory factory, GameEngine engine, SetupRequestMapper setups, ISeedSource seeds, ActionOptionsQuery options)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(factory);
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(setups);
         ArgumentNullException.ThrowIfNull(seeds);
+        ArgumentNullException.ThrowIfNull(options);
         _store = store;
         _factory = factory;
         _engine = engine;
         _setups = setups;
         _seeds = seeds;
+        _options = options;
     }
 
     public GameOperationResult Create(CreateGameRequest request)
@@ -60,6 +64,18 @@ public sealed class GameService
 
         GameView view = GameViewFactory.Create(gameId, session.State, viewer);
         return new GameOperationResult.Accepted(view);
+    }
+
+    // Only that seat's own options: they name its hand cards, which the opponent must not learn.
+    public GameOperationResult Options(Guid gameId, PlayerId seat)
+    {
+        if (!_store.TryGet(gameId, out GameSession session))
+        {
+            return new GameOperationResult.NotFound(gameId);
+        }
+
+        IReadOnlyList<ActionOption> options = _options.For(session.State, seat);
+        return new GameOperationResult.OptionsListed(ActionOptionsViewFactory.Create(gameId, seat, options));
     }
 
     // The answer is the acting player's own view, so the client never sees the other hand.

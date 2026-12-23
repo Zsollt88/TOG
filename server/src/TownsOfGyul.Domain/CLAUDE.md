@@ -40,7 +40,11 @@
 - `Game` — `GameEngine` (`Apply(state, action)`), `TurnFlow`, `GameState`/`Player`, `GameFactory`,
   `GameEngineFactory` (composition root). `Game.Actions` = commands, `Game.Handlers` = one handler
   per command, `Game.Resolution` = effect handlers + production/scoring hooks + `TargetResolver`,
-  `Game.Costs` = cost hook, `Game.Restrictions` = `PlayRestriction` evaluators.
+  `Game.Costs` = cost hook, `Game.Restrictions` = `PlayRestriction` evaluators,
+  `Game.Options` = `ActionOptionsQuery`: lists a seat's candidate actions and dry-runs each probe
+  (X = 0, option 0, first legal targets) through `GameEngine.Apply`, so availability can never
+  disagree with the engine. Reused by the Phase 6 AI. `CardAbilities` = which effects belong to
+  activate/play, shared by handlers and the query.
 - `Hooks` — `HookPoint`, `IModifier`, `IModifierSource`, `ModifierPipeline` (Chain of Responsibility).
 - `Setup`, `Catalog`, `Piles`, `Randomness`, `Costs`, `Zones` — rules building blocks.
 - `Effects` — effect *data* only (serializable, engine-agnostic). `Cards` — definitions, instances, values.

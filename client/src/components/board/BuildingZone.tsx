@@ -1,16 +1,18 @@
 import type { Catalog } from '../../types/cards'
+import type { RenderActions } from './renderActions'
 import type { BuildingLevel, BuildingView } from '../../types/game'
 import { CardTile } from './CardTile'
 
 interface BuildingZoneProps {
   buildings: BuildingView[]
   catalog: Catalog
+  renderActions?: RenderActions
 }
 
 const levels: BuildingLevel[] = ['I', 'II', 'III']
 
 // The building zone grouped by level; the level of a hidden building is public.
-export function BuildingZone({ buildings, catalog }: BuildingZoneProps) {
+export function BuildingZone({ buildings, catalog, renderActions }: BuildingZoneProps) {
   return (
     <section className="zone" aria-label="Buildings">
       <h4>Buildings</h4>
@@ -28,7 +30,9 @@ export function BuildingZone({ buildings, catalog }: BuildingZoneProps) {
                     isUsed={building.isUsed}
                     isBlocked={building.isBlocked}
                     isFaceDown={!building.isFaceUp}
-                  />
+                  >
+                    {renderActions?.(building.instanceId)}
+                  </CardTile>
                 ))}
             </div>
           </div>

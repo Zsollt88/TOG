@@ -18,4 +18,6 @@ public abstract record GameOperationResult
     public sealed record Rejected(string Reason) : GameOperationResult;
 
     public sealed record Accepted(GameView View) : GameOperationResult;
+
+    public sealed record OptionsListed(ActionOptionsView Options) : GameOperationResult;
 }

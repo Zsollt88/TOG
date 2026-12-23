@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using TownsOfGyul.Api.Contracts.Games;
 using TownsOfGyul.Api.Games;
 using TownsOfGyul.Domain.Game;
@@ -51,6 +52,22 @@ public sealed class GamesController : ControllerBase
     {
         GameOperationResult result = _games.Act(id, request);
         return ToResponse(result);
+    }
+
+    // Every option for the seat, each dry-run by the engine: available, or the reason it is not.
+    [HttpGet("{id:guid}/options")]
+    [ProducesResponseType<ActionOptionsView>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public IActionResult Options(Guid id, [FromQuery, BindRequired] PlayerId seat)
+    {
+        GameOperationResult result = _games.Options(id, seat);
+        if (result is GameOperationResult.OptionsListed listed)
+        {
+            return Ok(listed.Options);
+        }
+
+        return ToProblem(result);
     }
 
     private IActionResult ToResponse(GameOperationResult result)

@@ -16,7 +16,12 @@
   the bottom) → `BuildingZone` (by level), `CardRow` (townsfolk, discard, own hand), `Hand`.
   `CardTile` draws a card from its catalog definition; an undefined definition means hidden and
   renders as a back. `format.ts` holds the card-text formatting ("1 gold + X rare", "… or …").
-- `src/state/` — app-wide client state. `Screen` picks the screen; there is no router.
+- `src/state/` — app-wide client state and pure game helpers. `Screen` picks the screen (no router).
+  `turn.ts` `seatToAct(view)`; `options.ts` groups options by card and builds `ActionRequest`s
+  from options only (never invent an action the options endpoint didn't offer).
+- `src/components/actions/` — `CardActions` (buttons per card; refused options stay visible and
+  disabled with the engine's reason as `title`), `MulliganPanel`, `TurnBar` (Pass + last refusal).
+  The board takes them through its `renderActions(cardId)` slot, for the viewer's own cards only.
 - `src/test/` — Vitest setup plus `fakeServer.ts` (a routed `fetch` stub that returns 404 for unknown
   routes, and DTO fixture builders). Tests sit beside their code as `*.test.ts(x)`.
 
@@ -28,6 +33,8 @@
 - Only display what the server's `GameView` sends; never reconstruct hidden info. `useGame` tags each
   loaded view with its `(gameId, seat)` and treats a mismatch as loading, so a seat switch can't
   flash the previous player's hand. Keep that property when changing it.
+- Hot-seat: `GameScreen` shows `HandoverScreen` whenever `seatToAct(view)` is not the seat on
+  screen, and only that screen; the seat changes only when the incoming player confirms.
 - Hooks are the only callers of `src/api/`; a 422 from an action is a value (`ActResult`), not a throw.
 
 ## Commands

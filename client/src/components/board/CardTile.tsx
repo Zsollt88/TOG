@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { CardDefinitionView } from '../../types/cards'
 import { formatCost, formatProduction } from './format'
 
@@ -7,10 +8,12 @@ interface CardTileProps {
   isUsed?: boolean
   isBlocked?: boolean
   isFaceDown?: boolean
+  // Action buttons for this card, drawn under its text.
+  children?: ReactNode
 }
 
 // One card as it lies on the table. Hidden cards render as a back with no details.
-export function CardTile({ definition, isUsed = false, isBlocked = false, isFaceDown = false }: CardTileProps) {
+export function CardTile({ definition, isUsed = false, isBlocked = false, isFaceDown = false, children }: CardTileProps) {
   if (definition === undefined) {
     return <div className="card card--back" aria-label="Hidden card" />
   }
@@ -44,6 +47,7 @@ export function CardTile({ definition, isUsed = false, isBlocked = false, isFace
         {isBlocked && <li>Blocked</li>}
         {definition.pending && <li className="card__pending">Ability not implemented yet</li>}
       </ul>
+      {children}
     </article>
   )
 }

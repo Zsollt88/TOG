@@ -4,16 +4,18 @@ import { BuildingZone } from './BuildingZone'
 import { CardRow } from './CardRow'
 import { Hand } from './Hand'
 import { seatName } from './format'
+import type { RenderActions } from './renderActions'
 
 interface PlayerPanelProps {
   player: PlayerView
   catalog: Catalog
   isActive: boolean
   isViewer: boolean
+  renderActions?: RenderActions
 }
 
 // One player's side of the table: status line, zones, discard and hand.
-export function PlayerPanel({ player, catalog, isActive, isViewer }: PlayerPanelProps) {
+export function PlayerPanel({ player, catalog, isActive, isViewer, renderActions }: PlayerPanelProps) {
   const classes = ['player']
   if (isActive) {
     classes.push('player--active')
@@ -43,9 +45,9 @@ export function PlayerPanel({ player, catalog, isActive, isViewer }: PlayerPanel
           {player.mulliganUsed && <li>Mulliganed</li>}
         </ul>
       </header>
-      <BuildingZone buildings={player.buildings} catalog={catalog} />
-      <CardRow label="Townsfolk" cards={player.townsfolk} catalog={catalog} emptyText="No townsfolk in play." />
-      <Hand player={player} catalog={catalog} />
+      <BuildingZone buildings={player.buildings} catalog={catalog} renderActions={renderActions} />
+      <CardRow label="Townsfolk" cards={player.townsfolk} catalog={catalog} emptyText="No townsfolk in play." renderActions={renderActions} />
+      <Hand player={player} catalog={catalog} renderActions={renderActions} />
       <details className="player__discard">
         <summary>Discard ({player.discard.length})</summary>
         <CardRow label="Discard" cards={player.discard} catalog={catalog} emptyText="Discard pile is empty." />

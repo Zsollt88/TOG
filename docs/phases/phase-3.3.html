@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3.3 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 3.3: Action options, basic actions, hot-seat flow</h1>
+  <p class="sub">Towns of G'yul · Domain <code>Game.Options</code> · <code>GET /api/games/{id}/options</code> · client actions · third of four Phase 3 sections</p>
+
+  <h2>Goal</h2>
+  <p>Make the game playable on one device. The server says what the seat on screen can do. The client offers exactly that, and hides every hand while the device changes hands.</p>
+
+  <h2>Dependency graph</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Domain
+    Q[ActionOptionsQuery] -->|"dry-run each probe"| E[GameEngine.Apply]
+    Q --> TR[TargetResolver]
+    Q --> BC[BuildingCostService]
+    Q --> CA[CardAbilities]
+    H[ActivateCard / PlayCard handlers] --> CA
+  end
+  subgraph Api
+    C["GamesController GET options?seat="] --> S[GameService.Options] --> Q
+    S --> VF[ActionOptionsViewFactory]
+  end
+  subgraph Client
+    GS[GameScreen] -->|"seatToAct ≠ seat"| HO[HandoverScreen]
+    GS --> MP[MulliganPanel]
+    GS --> TB[TurnBar]
+    GS -->|"renderActions(cardId)"| B[Board] --> CAx[CardActions]
+    GS --> UG["useGame: view + options"]
+    UG -->|"/api"| C
+  end
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Q,CA,C,S,VF,GS,HO,MP,TB,CAx,UG cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Query by simulation</strong></td><td><code>ActionOptionsQuery</code></td>
+      <td>Legality is never re-implemented. Each candidate's probe runs through the pure engine, so <code>available</code> and the reason are exactly what <code>Apply</code> would answer. The Phase 6 AI can reuse it.</td></tr>
+    <tr><td><strong>Shared rule helper (DRY)</strong></td><td><code>CardAbilities</code></td>
+      <td>Which effects belong to activating or playing, and a card's play cost, are now defined once, for the handlers and the query alike.</td></tr>
+    <tr><td><strong>Property test</strong></td><td>Random bots in Domain and API tests</td>
+      <td>Taking only offered options: no refusals, and the game always ends, with the test cards and with the real seed over HTTP.</td></tr>
+    <tr><td><strong>Render-prop slot (OCP)</strong></td><td><code>Board renderActions</code></td>
+      <td>The 3.2 board stays read-only. Actions plug in from outside and only reach the viewer's own cards.</td></tr>
+    <tr><td><strong>Single gating rule</strong></td><td><code>GameScreen</code> + <code>seatToAct</code></td>
+      <td>If the seat to act isn't the seat on screen, only the handover screen renders. With <code>useGame</code>'s seat-keyed loading, no hand can flash during a handover.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">290 server tests</span> (Domain 191 → 205, API 23 → 30) and <span class="status-ok">42 client tests</span> pass. Strict build and oxlint have no warnings.</p>
+  <ul>
+    <li><strong>Domain:</strong> setup options; the waiting seat gets the engine's reason; counts of activate, reveal and play options; reveal cost and affordability; a used card; legal targets for Trading burrow, and the not-enough-targets refusal; X capped by gold and by targets; free-slot and full-level placement; nothing after game over; random games with 3 seeds.</li>
+    <li><strong>API:</strong> the wire format with no probe; a missing seat gives 400; an unknown game gives 404; the waiting seat's reason; random HTTP bots with the real seed play 2 full games.</li>
+    <li><strong>Client:</strong> no hand before the handover; keep and mulligan, then a handover with the hand gone; activating sends the right body; a refusal is shown; disabled options carry a reason; choice options are held back for 3.4; no buttons on the opponent's cards.</li>
+  </ul>
+  <p>The real options JSON, fetched through the Vite proxy, matches the TS types.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
