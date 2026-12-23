@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1.5 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 1.5: Town legality + setup validation</h1>
+  <p class="sub">Towns of G'yul · Domain layer · namespaces <code>TownsOfGyul.Domain.Setup</code> and <code>TownsOfGyul.Domain.Catalog</code></p>
+
+  <h2>Goal</h2>
+  <p>Before a game starts, each player's choices must be legal (D5):</p>
+  <ul>
+    <li>Every card belongs to the chosen town or is neutral. Towns are <em>not</em> exclusive: both players may pick the same one.</li>
+    <li>The starting building zone has 6 level I, 3 level II and 1 level III buildings, and exactly three level I buildings start face-up.</li>
+    <li>The deck has exactly 30 cards. Duplicates are legal (D3).</li>
+  </ul>
+  <p>The building-zone pool and the deck are validated separately, as the plan requires.</p>
+
+  <h2>Dependency graph: solution</h2>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  Client["client (React + TS)"] -->|HTTP /api| Api["TownsOfGyul.Api"]
+  Api -.->|"Phase 2"| Domain["TownsOfGyul.Domain"]
+  CardData["TownsOfGyul.CardData (Phase 2)"] -.->|"implements ICardCatalog"| Domain
+  Api -.-> CardData
+  Tests["TownsOfGyul.Domain.Tests"] --> Domain
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class Domain,Tests cur;
+  </pre></div>
+  <p class="legend">Dashed: arrives in a later phase. <code>ICardCatalog</code> is defined in the Domain, so the JSON loader depends on the Domain and not the other way round (Dependency Inversion).</p>
+
+  <h2>Dependency graph: Domain namespaces</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Setup
+    SBZV[StarterBuildingZoneValidator] --> TLS[TownLegalitySpecification]
+    DV[DeckValidator] --> TLS
+    TLS -->|implements| IS["ISpecification&lt;T&gt;"]
+    SBZV --> SB[StarterBuilding]
+    SBZV --> VR[ValidationResult]
+    DV --> VR
+    SBZV --> SR[SetupRules]
+    DV --> SR
+  end
+  subgraph Catalog
+    IMC[InMemoryCardCatalog] -->|implements| ICC[ICardCatalog]
+  end
+  subgraph Costs
+    BCC[BuildingCostCalculator]
+  end
+  subgraph Zones
+    BZ[BuildingZone]
+    TZ[TownsfolkZone]
+    CAP[CapacityCalculator]
+  end
+  subgraph Cards
+    CD["CardDefinition + subtypes"]
+    CI[CardInstance]
+  end
+  TLS --> CD
+  SB --> CD
+  ICC --> CD
+  BCC --> BZ
+  BZ --> CI
+  TZ --> CI
+  CAP --> BZ
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class SBZV,DV,TLS,IS,SB,VR,SR,IMC,ICC cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Specification</strong></td><td><code>ISpecification&lt;T&gt;</code>, <code>TownLegalitySpecification</code></td>
+      <td>"Belongs to this town or is neutral" is a named, reusable rule. Both validators, and later the play actions, ask the same question.
+      This replaced the rejected Abstract-Factory-per-town idea, so a new town stays a data change only.</td></tr>
+    <tr><td><strong>Repository</strong></td><td><code>ICardCatalog</code> / <code>InMemoryCardCatalog</code></td>
+      <td>One read-only place to look cards up by id and list towns. The JSON-backed loader in Phase 2 will produce one of these.</td></tr>
+    <tr><td><strong>Notification (collect all errors)</strong></td><td><code>ValidationResult</code></td>
+      <td>Validators gather <em>every</em> problem instead of throwing on the first, which is what a deck-builder screen needs.</td></tr>
+    <tr><td><strong>Single Responsibility</strong></td><td>two validators, one rules table</td>
+      <td>Zone and deck checks change for different reasons, so they are separate classes. The numbers live once in <code>SetupRules</code>.</td></tr>
+  </table></div>
+
+  <h2>Components and their purpose</h2>
+  <div class="card"><table>
+    <tr><th>Component</th><th>Purpose</th></tr>
+    <tr><td><code>ISpecification&lt;T&gt;</code> <span class="tag">new</span></td><td>The <code>IsSatisfiedBy</code> contract for rule objects.</td></tr>
+    <tr><td><code>TownLegalitySpecification</code> <span class="tag">new</span></td><td>True when <code>TownId</code> equals the chosen town or is <code>null</code> (neutral).</td></tr>
+    <tr><td><code>SetupRules</code> <span class="tag">new</span></td><td>The setup numbers: deck size 30, starter counts 6/3/1, 3 face-up level I buildings, opening hand of 6.</td></tr>
+    <tr><td><code>StarterBuilding</code> <span class="tag">new</span></td><td>One pick for the starting zone: a building definition and whether it starts face-up.</td></tr>
+    <tr><td><code>StarterBuildingZoneValidator</code> <span class="tag">new</span></td><td>Checks the level composition, the face-up count, that face-up buildings are level I only, and town legality.</td></tr>
+    <tr><td><code>DeckValidator</code> <span class="tag">new</span></td><td>Checks the 30-card size and town legality, reporting each off-town card name once.</td></tr>
+    <tr><td><code>ValidationResult</code> <span class="tag">new</span></td><td>An immutable list of error messages plus <code>IsValid</code>.</td></tr>
+    <tr><td><code>ICardCatalog</code> <span class="tag">new</span></td><td>The lookup contract: <code>Towns</code>, <code>All</code>, <code>Get</code> and <code>TryGet</code>.</td></tr>
+    <tr><td><code>InMemoryCardCatalog</code> <span class="tag">new</span></td><td>A dictionary-backed catalog. Rejects duplicate ids and derives a sorted list of distinct towns, excluding neutral cards.</td></tr>
+    <tr><td><code>TestDefinitions</code> (tests) <span class="tag">new</span></td><td>Short builders for building, person and event definitions.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">93 tests passing</span> (Phases 1.1–1.5) on an offline xUnit-compatible runner while NuGet access is pending.
+  Covered: an off-town card is rejected, a neutral card is accepted, a wrong deck size or zone composition is rejected, and both players may pick the same town.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>
