@@ -75,6 +75,31 @@ public sealed class SeedValidatorTests
     }
 
     [Fact]
+    public void A_restriction_naming_an_unknown_card_id_is_rejected()
+    {
+        string rules = """
+            { "boom": { "pending": true, "restrictions": [{ "type": "RequiresInPlay", "filter": { "definitionId": "ghost" } }] } }
+            """;
+
+        CardCatalogException error = Assert.Throws<CardCatalogException>(() => CardCatalogLoader.Load(SeedBuilder.OneEvent, rules));
+
+        Assert.Contains(error.Errors, message => message.Contains("'ghost'"));
+    }
+
+    [Fact]
+    public void A_bonus_change_without_a_bonus_is_rejected()
+    {
+        string rules = """
+            { "boom": { "effects": [{ "trigger": "OnPlay", "duration": "ThisRound",
+              "action": { "type": "ModifyProduction", "owner": "Self", "filter": {}, "modification": "AddBonus" } }] } }
+            """;
+
+        CardCatalogException error = Assert.Throws<CardCatalogException>(() => CardCatalogLoader.Load(SeedBuilder.OneEvent, rules));
+
+        Assert.Contains(error.Errors, message => message.StartsWith("'boom' can't be built"));
+    }
+
+    [Fact]
     public void A_typo_in_a_field_name_is_rejected()
     {
         string rules = """{ "boom": { "pending": true, "prerequisite": ["Boom"] } }""";

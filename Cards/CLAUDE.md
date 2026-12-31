@@ -47,15 +47,6 @@ Ability prose still has typos (`townfolk`, `twonfloks`); fix them as you touch a
 invent a third spelling. Card **names** are ids — renaming one renames the card in
 `cards.effects.json` too.
 
-## Blocked on a ruling
-
-Two cards can't be fully normalized yet because their text needs a decision first — see
-`../CLAUDE.md` "Open Rules Questions" items 5 and 6:
-
-- **`Work harder`** — ability text is truncated mid-sentence and has no verb.
-- **`Hunter`** — its self-limit belongs in `PlayRestriction`, not as a parsed effect; don't encode
-  it as an `Ability:` effect line.
-
 ## See also
 
 - `../Rules.md` — the tabletop rules this card content implements.

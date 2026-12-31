@@ -98,4 +98,4 @@ export type ActionRequest =
   | { type: 'AddOrReplaceBuilding'; player: PlayerId; handCardId: string; replacedBuildingId?: string }
   | { type: 'RevealBuilding'; player: PlayerId; buildingId: string }
   | { type: 'ActivateCard'; player: PlayerId; cardId: string; chosenOption?: number; x?: number; targetIds?: string[] }
-  | { type: 'PlayCard'; player: PlayerId; handCardId: string; x?: number; targetIds?: string[] }
+  | { type: 'PlayCard'; player: PlayerId; handCardId: string; chosenOption?: number; x?: number; targetIds?: string[] }

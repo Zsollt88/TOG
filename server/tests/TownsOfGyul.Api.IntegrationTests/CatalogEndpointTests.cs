@@ -38,12 +38,13 @@ public sealed class CatalogEndpointTests : IClassFixture<ApiFactory>
     public async Task A_card_carries_its_printed_text_cost_and_pending_flag()
     {
         CardDefinitionView? engineer = await _client.GetFromJsonAsync<CardDefinitionView>("/api/cards/engineer", ApiJson.Options);
-        CardDefinitionView? hunter = await _client.GetFromJsonAsync<CardDefinitionView>("/api/cards/hunter", ApiJson.Options);
+        CardDefinitionView? workHarder = await _client.GetFromJsonAsync<CardDefinitionView>("/api/cards/work%20harder", ApiJson.Options);
 
         Assert.Equal(CardCategory.Person, engineer!.Category);
         Assert.Equal(new CostView(1, 1, 0, null), engineer.PlayCost);
         Assert.False(engineer.Pending);
-        Assert.True(hunter!.Pending);
+        Assert.Equal(new CostView(0, 0, 0, ResourceKind.Common), workHarder!.PlayCost);
+        Assert.False(workHarder.Pending);
     }
 
     [Fact]

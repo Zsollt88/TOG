@@ -92,6 +92,7 @@ export function option(kind: ActionOptionView['kind'], overrides: Partial<Action
     xResource: null,
     maxX: 0,
     productionOptionCount: 0,
+    resourceChoices: [],
     targets: null,
     available: true,
     reason: null,

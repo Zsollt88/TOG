@@ -34,6 +34,12 @@ public sealed class TownsfolkZone
     // The available capacity comes from the caller, so the zone stays unaware of buildings.
     public bool CanAdd(int capacityCost, int totalCapacity)
     {
+        // A free card fits even when a replaced building left the town over its limit.
+        if (capacityCost == 0)
+        {
+            return true;
+        }
+
         int needed = UsedCapacity + capacityCost;
         return needed <= totalCapacity;
     }

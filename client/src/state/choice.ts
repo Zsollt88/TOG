@@ -1,7 +1,7 @@
 import type { ActionOptionView } from '../types/options'
 import type { Choice } from './options'
 
-// The player's picks while a choice-bearing option is open: X, an OR-production, targets.
+// The player's picks while a choice-bearing option is open: X, an OR-production or resource, targets.
 export interface PendingChoice {
   option: ActionOptionView
   x: number
@@ -13,16 +13,16 @@ export function startChoice(option: ActionOptionView): PendingChoice {
   return { option, x: 0, chosenOption: 0, picks: [] }
 }
 
-// Exactly N, or as many as the chosen X; no targets means no picks.
-export function requiredPicks(choice: PendingChoice): number {
+// The most picks allowed: N, or as many as the chosen X; no targets means no picks.
+export function maxPicks(choice: PendingChoice): number {
   const targets = choice.option.targets
   if (targets === null) {
     return 0
   }
-  if (targets.countKind === 'Exactly') {
-    return targets.count
+  if (targets.countKind === 'EqualsX') {
+    return choice.x
   }
-  return choice.x
+  return targets.count
 }
 
 // Clicking a legal card picks it, clicking it again un-picks it. With one pick, a new click swaps.
@@ -36,11 +36,11 @@ export function togglePick(choice: PendingChoice, cardId: string): PendingChoice
     return { ...choice, picks: choice.picks.filter((pick) => pick !== cardId) }
   }
 
-  const required = requiredPicks(choice)
-  if (choice.picks.length < required) {
+  const most = maxPicks(choice)
+  if (choice.picks.length < most) {
     return { ...choice, picks: [...choice.picks, cardId] }
   }
-  if (required === 1) {
+  if (most === 1) {
     return { ...choice, picks: [cardId] }
   }
   return choice
@@ -50,16 +50,20 @@ export function togglePick(choice: PendingChoice, cardId: string): PendingChoice
 export function setX(choice: PendingChoice, x: number): PendingChoice {
   const bounded = Math.min(Math.max(0, Math.trunc(x)), choice.option.maxX)
   const next = { ...choice, x: bounded }
-  const required = requiredPicks(next)
-  return { ...next, picks: next.picks.slice(0, required) }
+  const most = maxPicks(next)
+  return { ...next, picks: next.picks.slice(0, most) }
 }
 
-export function setProductionOption(choice: PendingChoice, index: number): PendingChoice {
+export function setChosenOption(choice: PendingChoice, index: number): PendingChoice {
   return { ...choice, chosenOption: index }
 }
 
+// Optional picks ("up to N") may stay empty; every other count must be met exactly.
 export function isComplete(choice: PendingChoice): boolean {
-  return choice.picks.length === requiredPicks(choice)
+  if (choice.option.targets?.countKind === 'UpTo') {
+    return choice.picks.length <= maxPicks(choice)
+  }
+  return choice.picks.length === maxPicks(choice)
 }
 
 export function toChoice(choice: PendingChoice): Choice {

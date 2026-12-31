@@ -23,7 +23,7 @@
 - `src/components/actions/` — `CardActions` (buttons per card; refused options stay visible and
   disabled with the engine's reason as `title`), `MulliganPanel`, `TurnBar` (Pass + last refusal).
   The board takes them through its `renderActions(cardId)` slot, for the viewer's own cards only.
-  `ChoicePanel` collects X and the production option; targets are picked on the board through
+  `ChoicePanel` collects X and the production option or waived resource (both are `chosenOption`); targets are picked on the board through
   `TargetingContext` (`board/targeting.ts`), which makes legal cards on either side clickable.
 - PLAN §3.3 playability: a hand card with no available option is greyed and ignores clicks
   (`.card:has(> .card-actions--unplayable)`). An ability refused for too few targets keeps a

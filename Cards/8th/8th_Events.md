@@ -1,6 +1,6 @@
 ##Work harder##
 Common resource: X,
-Ability: Pay X common resource and all of your townfols from the Worker faction. X is the activated townfolks number.,
+Ability: Pay X common resource and activate X of your townfolks from the Worker faction.,
 
 ##Irritating polution##
 Rare resource: 2,

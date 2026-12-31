@@ -32,7 +32,43 @@ public static class TargetFilterMatcher
             return false;
         }
 
+        if (filter.NameContains is string word && !definition.Name.Contains(word, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (filter.MinCapacityCost is int minimum && !IsPersonCosting(definition, minimum))
+        {
+            return false;
+        }
+
+        if (filter.Produces is ResourceKind kind && !PrintsProductionOf(definition, kind))
+        {
+            return false;
+        }
+
         return MatchesState(filter.State, card);
+    }
+
+    private static bool IsPersonCosting(CardDefinition definition, int minimum)
+    {
+        if (definition is PersonDefinition person)
+        {
+            return person.CapacityCost >= minimum;
+        }
+
+        return false;
+    }
+
+    private static bool PrintsProductionOf(CardDefinition definition, ResourceKind kind)
+    {
+        if (definition.ProductionYield is null)
+        {
+            return false;
+        }
+
+        ResourceAmount one = ResourceAmount.amountBuilderSingleKind(kind, 1);
+        return definition.ProductionYield.Options.Any(option => option.Covers(one));
     }
 
     private static bool IsBuildingOfLevel(CardDefinition definition, BuildingLevel level)

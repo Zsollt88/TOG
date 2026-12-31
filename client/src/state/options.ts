@@ -19,9 +19,17 @@ export function findOption(options: ActionOptionView[], kind: ActionOptionView['
   return options.find((option) => option.kind === kind)
 }
 
-// Targets, X or an OR-production need the player's input before the action can be sent.
+// Targets, X, an OR-production or a named resource need the player's input before the action can be sent.
 export function needsChoice(option: ActionOptionView): boolean {
-  return option.targets !== null || option.xResource !== null || option.productionOptionCount > 1
+  return hasTargetsToPick(option) || option.xResource !== null || option.productionOptionCount > 1 || option.resourceChoices.length > 0
+}
+
+// An optional pick with nothing to pick from isn't worth a question (Sailor without a merchant).
+function hasTargetsToPick(option: ActionOptionView): boolean {
+  if (option.targets === null) {
+    return false
+  }
+  return option.targets.countKind !== 'UpTo' || option.targets.legalTargetIds.length > 0
 }
 
 // The player's picks for a choice-bearing option; the defaults fit an option with no choice.
@@ -56,7 +64,14 @@ export function toRequest(seat: PlayerId, option: ActionOptionView, choice: Choi
         targetIds: choice.targetIds,
       }
     case 'Play':
-      return { type: 'PlayCard', player: seat, handCardId: required(option.cardId), x: choice.x, targetIds: choice.targetIds }
+      return {
+        type: 'PlayCard',
+        player: seat,
+        handCardId: required(option.cardId),
+        chosenOption: choice.chosenOption,
+        x: choice.x,
+        targetIds: choice.targetIds,
+      }
   }
 }
 

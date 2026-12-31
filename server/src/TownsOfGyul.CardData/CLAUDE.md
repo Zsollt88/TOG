@@ -39,6 +39,10 @@ A test (`Committed_card_text_matches_the_markdown`) fails when the JSON is stale
 - Enum values are the C# names (`"II"`, `"OnActivate"`, `"PlayerChosen"`). Unknown fields fail.
 - `action.type` is one of the `ActionEntry` subtypes in `Rules/ActionEntry.cs`. A new Domain verb
   needs a new subtype there and a case in `RulesMapper`.
+- `count.kind` is `Exactly`, `UpTo` (optional picks), `EqualsX` (player-chosen) or `All` (automatic).
+- Filters also take `nameContains`, `minCapacityCost` and `produces` (a printed yield of that resource).
+- Every authored card has a behaviour test on the shipped seed: `EighthCardTests` / `IceTuskCardTests`,
+  using the `CardTable` helper. Add one with each new card.
 - A card that prints an ability must have effects **or** `"pending": true`. A pending card plays as
   if it had no ability. Its expressible prerequisites and restrictions are still wired.
 

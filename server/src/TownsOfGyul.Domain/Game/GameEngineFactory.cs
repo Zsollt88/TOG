@@ -1,5 +1,6 @@
 using TownsOfGyul.Domain.Cards;
 using TownsOfGyul.Domain.Catalog;
+using TownsOfGyul.Domain.Effects;
 using TownsOfGyul.Domain.Costs;
 using TownsOfGyul.Domain.Game.Costs;
 using TownsOfGyul.Domain.Game.Handlers;
@@ -22,7 +23,11 @@ public static class GameEngineFactory
         ICapacityCalculator capacity = new CapacityCalculator();
         ProductionCalculator production = CreateProductionCalculator(catalog);
         EffectResolver effects = CreateEffectResolver(catalog, production, customEffects ?? Array.Empty<ICustomEffect>());
-        PlayRestrictionChecker restrictions = new PlayRestrictionChecker(new IPlayRestrictionEvaluator[] { new MaxCopiesInPlayEvaluator() });
+        PlayRestrictionChecker restrictions = new PlayRestrictionChecker(new IPlayRestrictionEvaluator[]
+        {
+            new MaxCopiesInPlayEvaluator(),
+            new RequiresInPlayEvaluator(catalog)
+        });
 
         List<IGameActionHandler> handlers = new List<IGameActionHandler>
         {
@@ -35,7 +40,8 @@ public static class GameEngineFactory
             new PlayCardHandler(catalog, capacity, restrictions, effects)
         };
 
-        return new GameEngine(handlers, new TurnFlow(catalog, effects));
+        TimedScoring timedScoring = new TimedScoring(effects.Targets, CreateScoringCalculator());
+        return new GameEngine(handlers, new TurnFlow(catalog, effects, timedScoring));
     }
 
     // What a seat could do now, dry-run through the given engine (UI hints, Phase 6 AI).
@@ -53,7 +59,7 @@ public static class GameEngineFactory
         IModifierSource<ProductionQuery, ResourceAmount>[] sources = new IModifierSource<ProductionQuery, ResourceAmount>[]
         {
             new ContinuousProductionSource(catalog),
-            new TimedProductionSource()
+            new TimedProductionSource(catalog)
         };
 
         return new ProductionCalculator(sources);
@@ -92,11 +98,19 @@ public static class GameEngineFactory
         IEffectActionHandler[] handlers = new IEffectActionHandler[]
         {
             new GainResourceHandler(),
+            new GainResourcePerXHandler(),
+            new GainResourcePerCardHandler(catalog),
+            new ProducePerCardHandler(catalog, production),
+            new MillCardsHandler(),
+            new DrawCardsHandler(),
+            new UntapCardsHandler(),
             new GainVictoryPointsHandler(scoring),
             new GainVictoryPointsPerCardHandler(catalog, scoring),
-            new ModifyProductionHandler(),
+            new TimedEffectHandler<ModifyProduction>(),
+            new TimedEffectHandler<ModifyCost>(),
+            new TimedEffectHandler<WaiveCostKind>(),
+            new TimedEffectHandler<BonusVictoryPoints>(),
             new SetStatusHandler(),
-            new ModifyCostHandler(),
             new GainTargetProductionHandler(catalog, production),
             new CustomEffectHandler(customEffects)
         };

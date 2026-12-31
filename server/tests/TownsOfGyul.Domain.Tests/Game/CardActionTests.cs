@@ -95,8 +95,8 @@ public sealed class CardActionTests
     }
 
     [Theory]
-    [InlineData(0, 1, 2, 0)]
-    [InlineData(1, 1, 0, 1)]
+    [InlineData(0, 2, 2, 0)]
+    [InlineData(1, 2, 0, 1)]
     public void OrProduction_GivesTheChosenOption(int option, int gold, int common, int rare)
     {
         (GameState state, Guid drillHouse) = FaceUpBuilding(Start(), PlayerId.One, "drill house", BuildingLevel.II);

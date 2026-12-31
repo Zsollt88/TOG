@@ -9,5 +9,5 @@ public sealed record TargetEntry(
     TargetSelection Selection,
     CountEntry Count);
 
-// Seed form of a TargetCount: Exactly(Number), EqualsX or All.
+// Seed form of a TargetCount: Exactly(Number), UpTo(Number), EqualsX or All.
 public sealed record CountEntry(TargetCountKind Kind, int Number = 0);

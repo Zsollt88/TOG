@@ -45,6 +45,12 @@ public sealed record ResourceAmount(int Gold = 0, int Common = 0, int Rare = 0)
         return new ResourceAmount(gold, common, rare);
     }
 
+    // The same amount several times over, e.g. "1 common per Hunter".
+    public ResourceAmount Times(int count)
+    {
+        return new ResourceAmount(Gold * count, Common * count, Rare * count);
+    }
+
     // True when this amount holds at least as much of every resource as the cost.
     public bool Covers(ResourceAmount cost)
     {

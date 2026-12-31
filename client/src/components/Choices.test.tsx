@@ -78,7 +78,42 @@ describe('choices', () => {
     await user.click(within(screen.getByRole('region', { name: 'Player two' })).getAllByRole('button', { name: 'Hunter' })[1])
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
-    expect(posted(calls)).toEqual([{ type: 'PlayCard', player: 'One', handCardId: 'h1', x: 1, targetIds: ['t2'] }])
+    expect(posted(calls)).toEqual([{ type: 'PlayCard', player: 'One', handCardId: 'h1', chosenOption: 0, x: 1, targetIds: ['t2'] }])
+  })
+
+  it('names the resource a card waives', async () => {
+    const targets = { countKind: 'Exactly' as const, count: 1, owner: 'Self' as const, legalTargetIds: ['b1'] }
+    const calls = stub([option('Play', { cardId: 'h1', resourceChoices: ['Gold', 'Common', 'Rare'], targets })])
+    const user = await sitDown()
+
+    await user.click(within(screen.getByRole('article', { name: 'Strike' })).getByRole('button', { name: 'Play' }))
+    await user.click(screen.getByRole('radio', { name: 'common' }))
+    await user.click(within(screen.getByRole('region', { name: 'Player one' })).getByRole('button', { name: 'Alloy' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    expect(posted(calls)).toEqual([{ type: 'PlayCard', player: 'One', handCardId: 'h1', chosenOption: 1, x: 0, targetIds: ['b1'] }])
+  })
+
+  it('confirms an optional target without a pick', async () => {
+    const targets = { countKind: 'UpTo' as const, count: 1, owner: 'Opponent' as const, legalTargetIds: ['t1'] }
+    const calls = stub([option('Activate', { cardId: 'b1', targets })])
+    const user = await sitDown()
+
+    await user.click(within(screen.getByRole('article', { name: 'Alloy' })).getByRole('button', { name: 'Activate' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Pick up to 1 target(s)')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    expect(posted(calls)).toEqual([{ type: 'ActivateCard', player: 'One', cardId: 'b1', chosenOption: 0, x: 0, targetIds: [] }])
+  })
+
+  it('skips the question when an optional target has no candidates', async () => {
+    const none = { countKind: 'UpTo' as const, count: 1, owner: 'Self' as const, legalTargetIds: [] }
+    const calls = stub([option('Activate', { cardId: 'b1', targets: none })])
+    const user = await sitDown()
+
+    await user.click(within(screen.getByRole('article', { name: 'Alloy' })).getByRole('button', { name: 'Activate' }))
+
+    expect(posted(calls)).toHaveLength(1)
   })
 
   it('chooses one of an OR-production', async () => {

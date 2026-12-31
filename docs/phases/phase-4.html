@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 4 Summary</title>
+<link rel="stylesheet" href="phase.css">
+</head>
+<body>
+<main>
+  <h1>Phase 4: Card effect coverage</h1>
+  <p class="sub">Towns of G'yul · Domain <code>Effects</code> + <code>Game.Resolution</code> · <code>cards.effects.json</code> · client choice panel</p>
+
+  <h2>Goal</h2>
+  <p>Give the 26 cards that still played as blanks their printed abilities. All 26 are done, and no card is pending any more.</p>
+
+  <h2>Dependency graph</h2>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  JSON["cards.effects.json"] --> ER[EffectResolver]
+  ER --> PPC["ProducePerCard<br/>Hunter, Port, Furnace operator"]
+  ER --> TEH["TimedEffectHandler&lt;T&gt;"]
+  ER --> INST["MillCards, DrawCards, UntapCards<br/>GainResourcePerCard / PerX"]
+  PPC -->|"Modify(yield)"| PC[ProductionCalculator]
+  TEH -->|"stores"| AE[ActiveEffect]
+  AE -->|"AddBonus, AddBonusPerOtherMatch, ConvertCommonToRare"| PC
+  AE -->|"WaiveCostKind"| BC[BuildingCostService]
+  AE -->|"BonusVictoryPoints"| TS[TimedScoring]
+  TF[TurnFlow] -->|"Scoring phase"| TS
+  RIP["RequiresInPlay"] --> PRC[PlayRestrictionChecker]
+  classDef cur fill:#d9efe7,stroke:#2f6f5e,color:#1d1d1b;
+  class PPC,TEH,INST,TS,RIP cur;
+  </pre></div>
+
+  <h2>Patterns used</h2>
+  <div class="card"><table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>One production hook</strong></td><td><code>ProducePerCard</code></td>
+      <td>Yields that an ability works out still pass through <code>ProductionCalculation</code>, so Fisher of dead fish and Instigate strike affect a Hunter without knowing about it.</td></tr>
+    <tr><td><strong>Generic handler</strong></td><td><code>TimedEffectHandler&lt;T&gt;</code></td>
+      <td>Four timed verbs only store themselves for later. One class replaces two copies and two more that would have followed.</td></tr>
+    <tr><td><strong>Two-pass modifiers</strong></td><td><code>TimedProductionSource</code>, <code>TimedCostSource</code></td>
+      <td>Conversions run after bonuses and waivers before discounts, so the result does not depend on the order cards were played.</td></tr>
+    <tr><td><strong>Optional targets</strong></td><td><code>TargetCount.UpTo</code></td>
+      <td>A Sailor still gives its printed common when there is no merchant to boost.</td></tr>
+  </table></div>
+
+  <h2>Verification</h2>
+  <p><span class="status-ok">338 server tests</span> (293 → 338) and <span class="status-ok">59 client tests</span> (55 → 59). Each card is tested on the shipped seed, not on a copy of its definition. Random bots play 30 whole games with any X, picks and options, and no offered action is refused. Three opt-in play-throughs through the real UI and API reached the game-over screen.</p>
+  <p><strong>Not reached by random play:</strong> Voice of the Father and Enterance of the Deep World, whose prerequisites are steep. Their scoring is covered by direct tests.</p>
+  <p><strong>Balance watch:</strong> with random bots, 60 of 100 8th mirrors still draw, and Ice Tusk beats 8th 90 to 34 over 200 games, even with Drill house's gold doubled.</p>
+  <p><strong>Bug found by the simulation:</strong> replacing a building can leave a town over its capacity, and then playing Enhanced furnace threw instead of being accepted. A card that takes no capacity now always fits.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="phase.js"></script>
+</body>
+</html>

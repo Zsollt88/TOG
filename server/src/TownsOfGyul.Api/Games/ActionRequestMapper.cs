@@ -23,7 +23,7 @@ public static class ActionRequestMapper
             case ActivateCardRequest activate:
                 return new ActivateCardAction(activate.Player, activate.CardId, activate.ChosenOption, activate.X, activate.TargetIds);
             case PlayCardRequest play:
-                return new PlayCardAction(play.Player, play.HandCardId, play.X, play.TargetIds);
+                return new PlayCardAction(play.Player, play.HandCardId, play.X, play.TargetIds, play.ChosenOption);
             default:
                 throw new ArgumentException($"Unknown action request '{request?.GetType().Name}'.", nameof(request));
         }

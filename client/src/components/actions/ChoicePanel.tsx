@@ -1,6 +1,7 @@
 import type { PendingChoice } from '../../state/choice'
-import { isComplete, requiredPicks } from '../../state/choice'
+import { isComplete, maxPicks } from '../../state/choice'
 import type { CardDefinitionView } from '../../types/cards'
+import type { TargetCountKind } from '../../types/options'
 import { formatResources } from '../board/format'
 import { optionLabel } from './labels'
 
@@ -9,15 +10,15 @@ interface ChoicePanelProps {
   definition: CardDefinitionView | undefined
   busy: boolean
   onX: (x: number) => void
-  onProduction: (index: number) => void
+  onOption: (index: number) => void
   onConfirm: () => void
   onCancel: () => void
 }
 
-// Collects X, the OR-production and the targets (picked on the board) before sending.
-export function ChoicePanel({ choice, definition, busy, onX, onProduction, onConfirm, onCancel }: ChoicePanelProps) {
+// Collects X, the OR-production or waived resource, and the targets (picked on the board) before sending.
+export function ChoicePanel({ choice, definition, busy, onX, onOption, onConfirm, onCancel }: ChoicePanelProps) {
   const { option } = choice
-  const required = requiredPicks(choice)
+  const most = maxPicks(choice)
   const production = definition?.production ?? []
 
   return (
@@ -38,8 +39,20 @@ export function ChoicePanel({ choice, definition, busy, onX, onProduction, onCon
           <legend>Produce</legend>
           {production.map((amount, index) => (
             <label key={index} className="radio">
-              <input type="radio" name="production" checked={choice.chosenOption === index} onChange={() => onProduction(index)} />
+              <input type="radio" name="production" checked={choice.chosenOption === index} onChange={() => onOption(index)} />
               {formatResources(amount)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {option.resourceChoices.length > 0 && (
+        <fieldset>
+          <legend>Pay no</legend>
+          {option.resourceChoices.map((kind, index) => (
+            <label key={kind} className="radio">
+              <input type="radio" name="resource" checked={choice.chosenOption === index} onChange={() => onOption(index)} />
+              {kind.toLowerCase()}
             </label>
           ))}
         </fieldset>
@@ -47,7 +60,7 @@ export function ChoicePanel({ choice, definition, busy, onX, onProduction, onCon
 
       {option.targets !== null && (
         <p className="hint" role="status">
-          Pick {required} target(s) on the board, highlighted: {choice.picks.length} of {required} picked.
+          Pick {amountText(option.targets.countKind, most)} target(s) on the board, highlighted: {choice.picks.length} of {most} picked.
         </p>
       )}
 
@@ -61,4 +74,11 @@ export function ChoicePanel({ choice, definition, busy, onX, onProduction, onCon
       </div>
     </section>
   )
+}
+
+function amountText(countKind: TargetCountKind, most: number): string {
+  if (countKind === 'UpTo') {
+    return `up to ${most}`
+  }
+  return String(most)
 }

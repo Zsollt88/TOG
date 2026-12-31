@@ -8,7 +8,7 @@ Produce: 1 common resource,
 Level: II,
 Faction: Worker,
 Ability: -,
-Produce: 2 common resources + 1 gold/ 1 rare resource + 1 gold,
+Produce: 2 common resources + 2 gold/ 1 rare resource + 2 gold,
 
 ##Alloy##
 Level: II,

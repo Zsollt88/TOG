@@ -49,6 +49,11 @@
 - `Setup`, `Catalog`, `Piles`, `Randomness`, `Costs`, `Zones` — rules building blocks.
 - `Effects` — effect *data* only (serializable, engine-agnostic). `Cards` — definitions, instances, values.
 
+Ability production goes through the production hook too: use `ProducePerCard` ("1 common per Hunter"),
+not `GainResource`, whenever boosts or strikes should affect it. Timed verbs share
+`TimedEffectHandler<T>`, which stores an `ActiveEffect`; a hook source reads it, or `TimedScoring` for
+`BonusVictoryPoints`.
+
 New card verb = an `EffectAction` record in `Effects` + an `IEffectActionHandler` in
 `Game.Resolution`, registered in `GameEngineFactory`. New player action = a `GameAction` record +
 an `IGameActionHandler`. Neither changes `GameEngine` or `TurnFlow`.

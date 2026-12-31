@@ -35,13 +35,13 @@ public static class SliceCards
         return TestDefinitions.Event("drilling down", playCost: cost, effects: new[] { gain });
     }
 
-    // Drill house: "2 common + 1 gold / 1 rare + 1 gold" (an OR-production).
+    // Drill house: "2 common + 2 gold / 1 rare + 2 gold" (an OR-production).
     public static BuildingDefinition DrillHouse()
     {
         ResourceAmount[] options = new[]
         {
-            new ResourceAmount(Gold: 1, Common: 2),
-            new ResourceAmount(Gold: 1, Rare: 1)
+            new ResourceAmount(Gold: 2, Common: 2),
+            new ResourceAmount(Gold: 2, Rare: 1)
         };
         return TestDefinitions.Building("drill house", BuildingLevel.II, production: new Production(options));
     }
