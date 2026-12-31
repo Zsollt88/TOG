@@ -3,20 +3,19 @@ using TownsOfGyul.Domain.Effects;
 
 namespace TownsOfGyul.CardData.Catalog;
 
-// Every card id a definition's effects refer to through a TargetFilter.
+// Every card id a definition's effects and restrictions refer to through a TargetFilter.
 public static class FilterReferences
 {
     public static IEnumerable<string> DefinitionIds(CardDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        foreach (EffectDefinition effect in definition.Effects)
+        IEnumerable<TargetFilter> effectFilters = definition.Effects.SelectMany(FiltersOf);
+        IEnumerable<TargetFilter> restrictionFilters = definition.Restrictions.OfType<RequiresInPlay>().Select(required => required.Filter);
+        foreach (TargetFilter filter in effectFilters.Concat(restrictionFilters))
         {
-            foreach (TargetFilter filter in FiltersOf(effect))
+            if (filter.DefinitionId is not null)
             {
-                if (filter.DefinitionId is not null)
-                {
-                    yield return filter.DefinitionId;
-                }
+                yield return filter.DefinitionId;
             }
         }
     }
@@ -36,6 +35,16 @@ public static class FilterReferences
         if (effect.Action is ModifyProduction production)
         {
             yield return production.Filter;
+        }
+
+        if (effect.Action is ProducePerCard produce)
+        {
+            yield return produce.Filter;
+        }
+
+        if (effect.Action is GainResourcePerCard gain)
+        {
+            yield return gain.Filter;
         }
     }
 }

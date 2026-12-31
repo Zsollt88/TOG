@@ -9,9 +9,15 @@ public sealed class TimedProductionSource : IModifierSource<ProductionQuery, Res
 {
     public IEnumerable<IModifier<ProductionQuery, ResourceAmount>> ModifiersFor(ProductionQuery query)
     {
-        foreach (ActiveEffect active in query.State.ActiveEffects)
+        // Conversions run last, so a bonus counts the same whether it came before or after.
+        foreach (ActiveEffect active in query.State.ActiveEffects.OrderBy(IsConversion))
         {
             if (!active.IsActiveIn(query.State.Round) || active.Effect.Action is not ModifyProduction change)
+            {
+                continue;
+            }
+
+            if (!ReachesCard(active, query.Card.InstanceId))
             {
                 continue;
             }
@@ -22,5 +28,21 @@ public sealed class TimedProductionSource : IModifierSource<ProductionQuery, Res
                 yield return modifier;
             }
         }
+    }
+
+    private static bool IsConversion(ActiveEffect active)
+    {
+        return active.Effect.Action is ModifyProduction { Modification: ProductionModification.ConvertCommonToRare };
+    }
+
+    // An effect with picked targets touches only those; any other goes by its filter alone.
+    private static bool ReachesCard(ActiveEffect active, Guid cardId)
+    {
+        if (active.Effect.Target is null || active.Effect.Target.Selection != TargetSelection.PlayerChosen)
+        {
+            return true;
+        }
+
+        return active.TargetIds.Contains(cardId);
     }
 }

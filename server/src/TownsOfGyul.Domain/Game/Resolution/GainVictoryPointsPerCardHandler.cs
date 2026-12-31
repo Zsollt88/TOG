@@ -21,10 +21,7 @@ public sealed class GainVictoryPointsPerCardHandler : EffectActionHandler<GainVi
     protected override GameState Apply(EffectContext context, GainVictoryPointsPerCard action)
     {
         Player counted = context.State.GetPlayer(context.Resolve(action.CountedOwner));
-        int matching = counted.Buildings.Buildings
-            .Select(building => building.Card)
-            .Concat(counted.Townsfolk.Entries.Select(entry => entry.Card))
-            .Count(card => TargetFilterMatcher.Matches(action.Filter, card, _catalog.Get(card.DefinitionId)));
+        int matching = CardCounter.Count(counted, action.Filter, _catalog);
 
         int printedPoints = matching * action.PerCard;
         int points = VictoryPointRules.ThroughScoringHook(_scoring, context, printedPoints);

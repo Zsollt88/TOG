@@ -24,6 +24,7 @@ public static class ActionOptionsViewFactory
             option.XResource,
             option.MaxX,
             option.ProductionOptionCount,
+            option.ResourceChoices,
             ToView(option.Targets),
             option.IsAvailable,
             option.Reason);

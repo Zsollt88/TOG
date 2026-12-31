@@ -88,7 +88,7 @@ dotnet run --project tools/TownsOfGyul.CardConverter
 - [x] **Phase 1** — core domain model and rules engine (no UI, no web)
 - [x] **Phase 2** — minimal Web API over the engine (card seed pipeline, `/api/games`, per-seat redaction)
 - [ ] **Phase 3** — React hot-seat UI *(first fully playable milestone)*
-- [ ] **Phase 4** — card ability/effect coverage pass
+- [ ] **Phase 4** — card ability/effect coverage pass (every card but `Work harder`, which awaits a rules decision)
 - [ ] **Phase 5** — real-time networked multiplayer over SignalR
 - [ ] **Phase 6** — polish: card art, rule-based AI opponent, deployment
 

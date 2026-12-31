@@ -41,9 +41,24 @@ public sealed class ProductionModifier : IModifier<ProductionQuery, ResourceAmou
                 return ResourceAmount.None;
             case ProductionModification.AddToEachProducedKind:
                 return AddToEachKind(current, _action.Amount);
+            case ProductionModification.AddBonus:
+                return AddBonus(current, _action.Bonus!);
+            case ProductionModification.ConvertCommonToRare:
+                return new ResourceAmount(current.Gold, 0, current.Rare + current.Common);
             default:
                 throw new InvalidOperationException($"Unknown production change {_action.Modification}.");
         }
+    }
+
+    // A bonus tops up a production; it never revives a card that yields nothing.
+    private static ResourceAmount AddBonus(ResourceAmount current, ResourceAmount bonus)
+    {
+        if (current.IsEmpty)
+        {
+            return current;
+        }
+
+        return current + bonus;
     }
 
     private static ResourceAmount AddToEachKind(ResourceAmount current, int amount)

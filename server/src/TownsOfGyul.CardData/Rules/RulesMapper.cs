@@ -59,6 +59,8 @@ public static class RulesMapper
         {
             case MaxCopiesInPlayEntry maxCopies:
                 return new MaxCopiesInPlay(maxCopies.Limit);
+            case RequiresInPlayEntry required:
+                return new RequiresInPlay(ToFilter(required.Filter));
             default:
                 throw new ArgumentException($"Unknown restriction '{entry?.GetType().Name}'.", nameof(entry));
         }
@@ -67,7 +69,25 @@ public static class RulesMapper
     public static TargetFilter ToFilter(FilterEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return new TargetFilter(entry.Category, entry.Faction, entry.DefinitionId, entry.Level, entry.State);
+        return new TargetFilter(
+            entry.Category,
+            entry.Faction,
+            entry.DefinitionId,
+            entry.Level,
+            entry.State,
+            entry.NameContains,
+            entry.MinCapacityCost,
+            entry.Produces);
+    }
+
+    private static ResourceAmount? ToBonus(ResourceText? bonus)
+    {
+        if (bonus is null)
+        {
+            return null;
+        }
+
+        return ToAmount(bonus);
     }
 
     private static TargetSpec ToTarget(TargetEntry entry)
@@ -89,11 +109,27 @@ public static class RulesMapper
             case GainTargetProductionEntry copy:
                 return new GainTargetProduction(copy.Recipient);
             case ModifyProductionEntry production:
-                return new ModifyProduction(production.Owner, ToFilter(production.Filter), production.Modification, production.Amount);
+                return new ModifyProduction(production.Owner, ToFilter(production.Filter), production.Modification, production.Amount, ToBonus(production.Bonus));
             case ModifyCostEntry cost:
                 return new ModifyCost(cost.ReductionPerX, cost.FlatReduction);
             case SetStatusEntry status:
                 return new SetStatus(status.Status);
+            case WaiveCostKindEntry:
+                return new WaiveCostKind();
+            case BonusVictoryPointsEntry bonus:
+                return new BonusVictoryPoints(bonus.PointsPerCard);
+            case ProducePerCardEntry produce:
+                return new ProducePerCard(ToAmount(produce.PerCard), ToFilter(produce.Filter));
+            case GainResourcePerCardEntry gainPerCard:
+                return new GainResourcePerCard(ToAmount(gainPerCard.PerCard), ToFilter(gainPerCard.Filter));
+            case GainResourcePerXEntry gainPerX:
+                return new GainResourcePerX(ToAmount(gainPerX.PerX));
+            case MillCardsEntry mill:
+                return new MillCards(mill.Count, mill.Recipient);
+            case DrawCardsEntry draw:
+                return new DrawCards(draw.Count, draw.Recipient);
+            case UntapCardsEntry:
+                return new UntapCards();
             case CustomEffectEntry custom:
                 return new CustomEffect(custom.CustomEffectId);
             default:

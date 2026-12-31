@@ -11,7 +11,8 @@ public sealed record ActiveEffect(
     int FirstRound,
     int LastRound,
     IReadOnlyList<Guid> TargetIds,
-    int X)
+    int X,
+    int ChosenOption = 0)
 {
     public bool IsActiveIn(int round)
     {
@@ -19,16 +20,16 @@ public sealed record ActiveEffect(
     }
 
     // ThisRound lasts until the next Upkeep; NextOpponentRound covers the whole next round.
-    public static ActiveEffect Start(Guid sourceId, PlayerId controller, EffectDefinition effect, int currentRound, IReadOnlyList<Guid>? targetIds = null, int x = 0)
+    public static ActiveEffect Start(Guid sourceId, PlayerId controller, EffectDefinition effect, int currentRound, IReadOnlyList<Guid>? targetIds = null, int x = 0, int chosenOption = 0)
     {
         ArgumentNullException.ThrowIfNull(effect);
         IReadOnlyList<Guid> targets = (targetIds ?? Array.Empty<Guid>()).ToArray();
         switch (effect.Duration)
         {
             case EffectDuration.ThisRound:
-                return new ActiveEffect(sourceId, controller, effect, currentRound, currentRound, targets, x);
+                return new ActiveEffect(sourceId, controller, effect, currentRound, currentRound, targets, x, chosenOption);
             case EffectDuration.NextOpponentRound:
-                return new ActiveEffect(sourceId, controller, effect, currentRound + 1, currentRound + 1, targets, x);
+                return new ActiveEffect(sourceId, controller, effect, currentRound + 1, currentRound + 1, targets, x, chosenOption);
             default:
                 throw new ArgumentException($"A {effect.Duration} effect is not timed.", nameof(effect));
         }

@@ -76,10 +76,10 @@ public sealed class TargetResolver
             return "The same card can not be picked twice.";
         }
 
-        int required = spec.Count.RequiredPicks(x);
-        if (picks.Count != required)
+        string? countProblem = CheckCount(spec.Count, picks.Count, x);
+        if (countProblem is not null)
         {
-            return $"Pick exactly {required} target(s).";
+            return countProblem;
         }
 
         IReadOnlyList<Guid> legal = LegalTargets(state, controller, spec);
@@ -87,6 +87,27 @@ public sealed class TargetResolver
         if (!allLegal)
         {
             return "A picked card is not a legal target.";
+        }
+
+        return null;
+    }
+
+    private static string? CheckCount(TargetCount count, int picked, int x)
+    {
+        if (count.Kind == TargetCountKind.UpTo)
+        {
+            if (picked > count.Number)
+            {
+                return $"Pick at most {count.Number} target(s).";
+            }
+
+            return null;
+        }
+
+        int required = count.RequiredPicks(x);
+        if (picked != required)
+        {
+            return $"Pick exactly {required} target(s).";
         }
 
         return null;

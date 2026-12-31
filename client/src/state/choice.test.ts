@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { option } from '../test/fakeServer'
 import type { TargetChoiceView } from '../types/options'
-import { isComplete, lacksTargets, requiredPicks, setX, startChoice, targetShortfall, toChoice, togglePick } from './choice'
+import { isComplete, lacksTargets, maxPicks, setX, startChoice, targetShortfall, toChoice, togglePick } from './choice'
 
 const exactlyOne: TargetChoiceView = { countKind: 'Exactly', count: 1, owner: 'Opponent', legalTargetIds: ['a', 'b'] }
 const equalsX: TargetChoiceView = { countKind: 'EqualsX', count: 0, owner: 'Opponent', legalTargetIds: ['a', 'b', 'c'] }
@@ -32,7 +32,7 @@ describe('choice', () => {
 
   it('ties an "equals X" pick to X and trims picks when X drops', () => {
     let choice = startChoice(option('Play', { xResource: 'Gold', maxX: 2, targets: equalsX }))
-    expect(requiredPicks(choice)).toBe(0)
+    expect(maxPicks(choice)).toBe(0)
     expect(isComplete(choice)).toBe(true)
 
     choice = setX(choice, 5)
@@ -43,6 +43,16 @@ describe('choice', () => {
     choice = setX(choice, 1)
     expect(choice.picks).toEqual(['a'])
     expect(toChoice(choice)).toEqual({ x: 1, chosenOption: 0, targetIds: ['a'] })
+  })
+
+  it('lets an "up to N" pick stay empty', () => {
+    const upToOne: TargetChoiceView = { countKind: 'UpTo', count: 1, owner: 'Self', legalTargetIds: ['a', 'b'] }
+    let choice = startChoice(option('Activate', { targets: upToOne }))
+    expect(isComplete(choice)).toBe(true)
+
+    choice = togglePick(togglePick(choice, 'a'), 'b')
+    expect(choice.picks).toEqual(['b'])
+    expect(isComplete(choice)).toBe(true)
   })
 
   it('keeps X at zero or more', () => {

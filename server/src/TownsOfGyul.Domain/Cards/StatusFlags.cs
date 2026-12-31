@@ -1,6 +1,6 @@
 namespace TownsOfGyul.Domain.Cards;
 
-// Temporary card conditions; the meaning of Blocked awaits the ruling in CLAUDE.md question 3.
+// Temporary card conditions; Blocked means no VP and not active until the next Upkeep (rules question 3).
 [Flags]
 public enum StatusFlags
 {

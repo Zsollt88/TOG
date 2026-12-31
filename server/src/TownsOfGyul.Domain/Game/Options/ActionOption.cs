@@ -17,4 +17,8 @@ public sealed record ActionOption(
     TargetChoice? Targets,
     GameAction Probe,
     bool IsAvailable = false,
-    string? Reason = null);
+    string? Reason = null)
+{
+    // The resources the player may name (ChosenOption is the index); empty when there is no such choice.
+    public IReadOnlyList<ResourceKind> ResourceChoices { get; init; } = Array.Empty<ResourceKind>();
+}

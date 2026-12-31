@@ -49,12 +49,8 @@ invent a third spelling. Card **names** are ids — renaming one renames the car
 
 ## Blocked on a ruling
 
-Two cards can't be fully normalized yet because their text needs a decision first — see
-`../CLAUDE.md` "Open Rules Questions" items 5 and 6:
-
-- **`Work harder`** — ability text is truncated mid-sentence and has no verb.
-- **`Hunter`** — its self-limit belongs in `PlayRestriction`, not as a parsed effect; don't encode
-  it as an `Ability:` effect line.
+- **`Work harder`** — ability text is truncated mid-sentence and has no verb (`../CLAUDE.md`
+  question 5). It is the only card still `pending`.
 
 ## See also
 

@@ -53,25 +53,148 @@
   },
   "voice of the father": {
     "prerequisites": ["Father of the Machine City"],
-    "pending": true
+    "effects": [
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": {
+          "type": "GainVictoryPointsPerCard",
+          "perCard": 2,
+          "filter": { "category": "Person", "faction": "Scientist", "state": "Active" }
+        }
+      }
+    ]
   },
   "enterance of the deep world": {
     "prerequisites": ["Chief Engineer", "Chief Engineer"],
-    "pending": true
+    "effects": [
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": { "type": "GainVictoryPoints", "amount": 10 }
+      },
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": { "type": "MillCards", "count": 20, "recipient": "Self" }
+      }
+    ]
   },
   "work harder": { "pending": true },
-  "irritating polution": { "pending": true },
+  "irritating polution": {
+    "restrictions": [
+      {
+        "type": "RequiresInPlay",
+        "filter": { "category": "Person", "faction": "Scientist", "minCapacityCost": 4 }
+      }
+    ],
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": { "type": "MillCards", "count": 2, "recipient": "Opponent" }
+      }
+    ]
+  },
   "drilling down": {
     "effects": [
       { "trigger": "OnPlay", "duration": "Instant", "action": { "type": "GainResource", "amount": { "rare": 3 } } }
     ]
   },
-  "enhanced furnace": { "pending": true },
-  "chant of the father": { "pending": true },
-  "technical dominance": { "pending": true },
-  "alternative building process": { "pending": true },
-  "furnace operator": { "pending": true },
-  "operator supervisor": { "pending": true },
+  "enhanced furnace": {
+    "restrictions": [{ "type": "RequiresInPlay", "filter": { "category": "Person", "nameContains": "Engineer" } }],
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "activationCost": { "rare": 2 },
+        "action": { "type": "BonusVictoryPoints", "pointsPerCard": 1 },
+        "target": {
+          "owner": "Self",
+          "filter": { "definitionId": "furnace", "state": "Active" },
+          "selection": "Automatic",
+          "count": { "kind": "All" }
+        }
+      }
+    ]
+  },
+  "chant of the father": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "category": "Person", "faction": "Worker" },
+          "modification": "AddBonus",
+          "bonus": { "common": 1 }
+        }
+      }
+    ]
+  },
+  "technical dominance": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": {
+          "type": "GainVictoryPointsPerCard",
+          "perCard": 1,
+          "filter": { "faction": "Scientist", "state": "Active" }
+        }
+      }
+    ]
+  },
+  "alternative building process": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "ThisRound",
+        "action": { "type": "WaiveCostKind" },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Building", "state": "FaceDown" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  },
+  "furnace operator": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": {
+          "type": "ProducePerCard",
+          "perCard": { "common": 1 },
+          "filter": { "definitionId": "furnace", "state": "Active" }
+        },
+        "target": {
+          "owner": "Self",
+          "filter": { "definitionId": "furnace operator", "state": "Unused" },
+          "selection": "Automatic",
+          "count": { "kind": "All" }
+        }
+      }
+    ]
+  },
+  "operator supervisor": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": { "type": "UntapCards" },
+        "target": {
+          "owner": "Self",
+          "filter": { "definitionId": "furnace operator", "state": "Used" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  },
   "engineer": {
     "effects": [
       {
@@ -88,12 +211,74 @@
       }
     ]
   },
-  "chief engineer": { "pending": true },
-  "father of the machine city": { "pending": true },
+  "chief engineer": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "activationCost": { "variable": "Rare" },
+        "action": { "type": "BonusVictoryPoints", "pointsPerCard": 1 },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Building", "state": "Active" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "EqualsX" }
+        }
+      }
+    ]
+  },
+  "father of the machine city": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": {
+          "type": "ProducePerCard",
+          "perCard": { "common": 1, "rare": 1 },
+          "filter": { "category": "Building", "level": "II", "state": "Active" }
+        }
+      },
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": {
+          "type": "ProducePerCard",
+          "perCard": { "common": 1, "rare": 1 },
+          "filter": { "category": "Building", "level": "III", "state": "Active" }
+        }
+      }
+    ]
+  },
   "ice hut": {},
   "trading post": {},
-  "hunter's lodge": { "pending": true },
-  "port": { "pending": true },
+  "hunter's lodge": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "definitionId": "hunter" },
+          "modification": "AddBonus",
+          "bonus": { "rare": 1 }
+        }
+      }
+    ]
+  },
+  "port": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": {
+          "type": "ProducePerCard",
+          "perCard": { "common": 1 },
+          "filter": { "definitionId": "sailor", "state": "Active" }
+        }
+      }
+    ]
+  },
   "ice obelisk": {
     "effects": [
       { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
@@ -109,12 +294,49 @@
       { "trigger": "OnScoring", "duration": "Instant", "action": { "type": "GainVictoryPoints", "amount": 2 } }
     ]
   },
-  "glory of the north": { "pending": true },
+  "glory of the north": {
+    "effects": [
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": {
+          "type": "GainVictoryPointsPerCard",
+          "perCard": 5,
+          "filter": { "category": "Person", "faction": "Merchant", "state": "Active" }
+        }
+      }
+    ]
+  },
   "chapel of the ice": {
     "prerequisites": ["Fisher of dead fish"],
-    "pending": true
+    "effects": [
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": { "type": "GainVictoryPoints", "amount": 10 }
+      },
+      {
+        "trigger": "OnScoring",
+        "duration": "Instant",
+        "action": { "type": "DrawCards", "count": 1, "recipient": "Opponent" }
+      }
+    ]
   },
-  "blizzard": { "pending": true },
+  "blizzard": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "ThisRound",
+        "action": { "type": "SetStatus", "status": "Blocked" },
+        "target": {
+          "owner": "Opponent",
+          "filter": { "category": "Building", "state": "Active" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  },
   "delayed cargo": {
     "effects": [
       {
@@ -129,15 +351,93 @@
       }
     ]
   },
-  "instigate strike": { "pending": true },
-  "with a fair wind": { "pending": true },
-  "big game": { "pending": true },
-  "export dominance": { "pending": true },
-  "power of ice": { "pending": true },
+  "instigate strike": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "NextOpponentRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Opponent",
+          "filter": { "category": "Person" },
+          "modification": "ProduceNothing"
+        },
+        "target": {
+          "owner": "Opponent",
+          "filter": { "category": "Person" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "EqualsX" }
+        }
+      }
+    ]
+  },
+  "with a fair wind": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "definitionId": "sailor" },
+          "modification": "AddBonus",
+          "bonus": { "common": 1 }
+        }
+      }
+    ]
+  },
+  "big game": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "definitionId": "hunter" },
+          "modification": "AddBonus",
+          "bonus": { "common": 1 }
+        }
+      }
+    ]
+  },
+  "export dominance": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": { "type": "GainResourcePerX", "perX": { "gold": 1 } }
+      },
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": {
+          "type": "GainResourcePerCard",
+          "perCard": { "gold": 1 },
+          "filter": { "category": "Person", "faction": "Merchant", "state": "Active" }
+        }
+      }
+    ]
+  },
+  "power of ice": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": { "type": "MillCards", "count": 2, "recipient": "Opponent" }
+      }
+    ]
+  },
   "ice fisherman": {},
   "hunter": {
     "restrictions": [{ "type": "MaxCopiesInPlay", "limit": 2 }],
-    "pending": true
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": { "type": "ProducePerCard", "perCard": { "common": 1 }, "filter": { "definitionId": "hunter" } }
+      }
+    ]
   },
   "fisher of dead fish": {
     "effects": [
@@ -163,8 +463,61 @@
       }
     ]
   },
-  "sailor": { "pending": true },
-  "captain": { "pending": true },
+  "sailor": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "category": "Person", "faction": "Merchant" },
+          "modification": "AddBonus",
+          "bonus": { "gold": 1 }
+        },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Person", "faction": "Merchant", "state": "Unused" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "UpTo", "number": 1 }
+        }
+      }
+    ]
+  },
+  "captain": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "Instant",
+        "action": { "type": "UntapCards" },
+        "target": {
+          "owner": "Self",
+          "filter": { "definitionId": "sailor", "state": "Used" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  },
   "wanderer merchant": {},
-  "snow whisperer": { "pending": true }
+  "snow whisperer": {
+    "effects": [
+      {
+        "trigger": "OnActivate",
+        "duration": "ThisRound",
+        "action": {
+          "type": "ModifyProduction",
+          "owner": "Self",
+          "filter": { "category": "Person" },
+          "modification": "ConvertCommonToRare"
+        },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Person", "state": "Unused", "produces": "Common" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "Exactly", "number": 1 }
+        }
+      }
+    ]
+  }
 }

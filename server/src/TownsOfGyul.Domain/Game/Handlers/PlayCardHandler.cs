@@ -80,6 +80,12 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
         }
 
         IReadOnlyList<EffectDefinition> onPlay = CardAbilities.OnPlay(definition);
+        string? optionProblem = CheckOption(onPlay, action.ChosenOption);
+        if (optionProblem is not null)
+        {
+            return optionProblem;
+        }
+
         if (!_effects.Targets.HasEnoughTargets(state, action.Player, onPlay))
         {
             return "There are not enough legal targets to play this card.";
@@ -103,7 +109,19 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
 
         Player placed = Place(paid, fromHand, definition);
         GameState played = state.WithPlayer(placed);
-        return _effects.Resolve(played, action.Player, fromHand.InstanceId, definition, EffectTrigger.OnPlay, action.X, action.TargetIds);
+        return _effects.Resolve(played, action.Player, fromHand.InstanceId, definition, EffectTrigger.OnPlay, action.X, action.TargetIds, action.ChosenOption);
+    }
+
+    // Most cards have nothing to choose, so only option 0 is legal for them.
+    private static string? CheckOption(IReadOnlyList<EffectDefinition> onPlay, int option)
+    {
+        int choices = Math.Max(1, CardAbilities.ResourceChoices(onPlay).Count);
+        if (option < 0 || option >= choices)
+        {
+            return "That is not one of this card's options.";
+        }
+
+        return null;
     }
 
     private Player Place(Player player, CardInstance card, CardDefinition definition)
@@ -117,9 +135,7 @@ public sealed class PlayCardHandler : GameActionHandler<PlayCardAction>
             return player with { Townsfolk = player.Townsfolk.Add(entry, totalCapacity) };
         }
 
-        // Rules question 10: an event stays only if one of its effects lasts while in play.
-        bool staysInPlay = definition.Effects.Any(effect => effect.Duration == EffectDuration.WhileInPlay);
-        if (staysInPlay)
+        if (CardAbilities.StaysInPlay(definition))
         {
             TownsfolkEntry entry = new TownsfolkEntry(onTable, 0);
             return player with { Townsfolk = player.Townsfolk.Add(entry, totalCapacity) };

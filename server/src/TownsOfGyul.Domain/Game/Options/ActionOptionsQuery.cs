@@ -148,7 +148,8 @@ public sealed class ActionOptionsQuery
                 continue;
             }
 
-            TargetChoice? targets = Targets(state, player.Id, CardAbilities.OnPlay(definition));
+            IReadOnlyList<EffectDefinition> onPlay = CardAbilities.OnPlay(definition);
+            TargetChoice? targets = Targets(state, player.Id, onPlay);
             PlayCardAction probe = new PlayCardAction(player.Id, card.InstanceId, TargetIds: ProbePicks(targets));
             candidates.Add(new ActionOption(
                 ActionKind.Play,
@@ -159,7 +160,10 @@ public sealed class ActionOptionsQuery
                 MaxX(player, cost, targets),
                 0,
                 targets,
-                probe));
+                probe)
+            {
+                ResourceChoices = CardAbilities.ResourceChoices(onPlay)
+            });
         }
     }
 

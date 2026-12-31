@@ -23,6 +23,12 @@ public sealed class ProductionCalculator
         }
 
         ResourceAmount chosen = printed.Choose(chosenOption);
-        return _pipeline.Run(query, chosen);
+        return Modify(query, chosen);
+    }
+
+    // For a yield the ability works out itself, e.g. "1 common per Hunter".
+    public ResourceAmount Modify(ProductionQuery query, ResourceAmount printed)
+    {
+        return _pipeline.Run(query, printed);
     }
 }

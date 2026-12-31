@@ -62,7 +62,7 @@ first. Append anything newly discovered here rather than settling it ad hoc.
 7. **Prerequisites that aren't card names** — *Ruled:* `Irritating polution` now requires a
    Scientist townfolk with capacity cost 4 or higher, because townsfolk have no level. That rule
    and `Enhanced furnace`'s townfolk "whose name contains the word Engineer" can't be expressed as
-   `Prerequisites` names, so each needs a `PlayRestriction` kind when the card is authored.
+   `Prerequisites` names, so both use the `RequiresInPlay` restriction.
 8. **Round-to-round defaults not in `Rules.md`** — *Default, pending a ruling:* (a) unspent
    resources carry over between rounds; (b) the starting player opens every round's Activation
    phase; (c) players start the game with 0 VP. Starting resources: 5 gold, ruled in Q12.
@@ -72,17 +72,31 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    face-up buildings.
 10. **Activating a card with both production and an ability** — *Default, pending a ruling:* one
    activation gives the printed production *and* runs its activated abilities (paying their
-   activation costs). An event stays in play only if one of its effects lasts `WhileInPlay`;
-   otherwise it goes to the discard pile after resolving.
+   activation costs). An event stays in play only if an effect needs it there (it lasts
+   `WhileInPlay` or fires later than `OnPlay`, e.g. `Enhanced furnace`); otherwise it goes to the
+   discard pile after resolving.
 11. **`Engineer`'s discount** ("Reduce the building cost of a selected building X") — *Default,
    pending a ruling:* the selected face-down building's reveal cost is X resources lower for the
    rest of this round, taken from gold first, then common, then rare. `Trading burrow` copies the
    target's production *through* the production hook (a suppressed building gives nothing).
 12. **No reachable gold in the current card pool** — *Ruled:* each player starts with **5 gold**
    (`SetupRules.StartingResources`; this replaces Q8c's empty start). Without it every gold source
-   cost gold first and every game was a 0–0 deck-out draw. *Balance watch:* 8th often stays at
-   0 VP and the 8th mirror still draws, because 8th's only gold source is drill house's OR option.
-   Recheck with the `client/src/e2e` play-through when cards are authored in Phase 4.
+   cost gold first and every game was a 0–0 deck-out draw. *Balance watch:* drill house is still
+   8th's only gold source. Rechecked in Phase 4 with random bots: half of 100 8th mirrors draw,
+   and Ice Tusk beats 8th 85 to 36 over 200 games (79 draws).
+13. **How the Phase 4 cards are read** — *Default, pending a ruling:*
+   - *Boosts* ("+1 common") top up a card that produces; they never make an idle card produce.
+     Production from an ability (`Hunter`, `Port`) counts, so `Fisher of dead fish` and `Instigate
+     strike` affect it, but `Trading burrow` copies printed production only.
+   - `Hunter's lodge`: each Hunter's activation gives +1 rare, however many Hunters are in play.
+   - `Furnace operator`: every unused operator is tapped, and each gives 1 common per active Furnace.
+   - `Enhanced furnace`: the 2 rare are paid again each round it is used. `Chief Engineer`'s bonus
+     also lasts one round and may go to any active building.
+   - `Sailor`: the merchant boost is optional, for one unused merchant.
+   - `Snow whisperer`: the picked townfolk's whole common yield turns rare, bonuses included.
+   - `Alternative building process`: the player names the resource; it is free for this round's reveal.
+   - `Enterance of the Deep World`: the 10 VP and the 20 discards repeat every Scoring phase.
+   - "Buildings" and "townfolks" being counted means face-up and not Blocked.
 
 ## Coding Conventions
 

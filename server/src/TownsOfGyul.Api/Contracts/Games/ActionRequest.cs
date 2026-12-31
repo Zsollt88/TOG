@@ -35,4 +35,5 @@ public sealed record PlayCardRequest(
     PlayerId Player,
     Guid HandCardId,
     int X = 0,
-    IReadOnlyList<Guid>? TargetIds = null) : ActionRequest(Player);
+    IReadOnlyList<Guid>? TargetIds = null,
+    int ChosenOption = 0) : ActionRequest(Player);

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { errorMessage } from '../api/http'
 import { useGame } from '../hooks/useGame'
 import type { SeatedGame } from '../hooks/useGame'
-import { setProductionOption, setX, startChoice, toChoice, togglePick } from '../state/choice'
+import { setChosenOption, setX, startChoice, toChoice, togglePick } from '../state/choice'
 import type { PendingChoice } from '../state/choice'
 import { findOption, needsChoice, optionsByCard, toRequest } from '../state/options'
 import type { Choice } from '../state/options'
@@ -55,7 +55,7 @@ export function GameScreen({ gameId, catalog, onLeave }: GameScreenProps) {
     }
   }
 
-  // An option with targets, X or an OR-production opens the choice panel first.
+  // An option with targets, X, an OR-production or a named resource opens the choice panel first.
   function choose(option: ActionOptionView, choice?: Choice) {
     if (choice === undefined && needsChoice(option)) {
       setMessage(null)
@@ -74,7 +74,7 @@ export function GameScreen({ gameId, catalog, onLeave }: GameScreenProps) {
   const controls: ChoiceControls = {
     pending,
     onX: (x) => setPending((current) => current && setX(current, x)),
-    onProduction: (index) => setPending((current) => current && setProductionOption(current, index)),
+    onOption: (index) => setPending((current) => current && setChosenOption(current, index)),
     onToggle: (cardId) => setPending((current) => current && togglePick(current, cardId)),
     onConfirm: () => {
       if (pending !== null) {
@@ -117,7 +117,7 @@ export function GameScreen({ gameId, catalog, onLeave }: GameScreenProps) {
 interface ChoiceControls {
   pending: PendingChoice | null
   onX: (x: number) => void
-  onProduction: (index: number) => void
+  onOption: (index: number) => void
   onToggle: (cardId: string) => void
   onConfirm: () => void
   onCancel: () => void
@@ -191,7 +191,7 @@ function Table({ game, seat, catalog, busy, message, controls, onChoose, onTakeO
             definition={definitionOf(view, catalog, pending.option.cardId)}
             busy={busy}
             onX={controls.onX}
-            onProduction={controls.onProduction}
+            onOption={controls.onOption}
             onConfirm={controls.onConfirm}
             onCancel={controls.onCancel}
           />

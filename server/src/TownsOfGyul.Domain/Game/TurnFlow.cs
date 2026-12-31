@@ -15,13 +15,16 @@ public sealed class TurnFlow
 {
     private readonly ICardCatalog _catalog;
     private readonly EffectResolver _effects;
+    private readonly TimedScoring _timedScoring;
 
-    public TurnFlow(ICardCatalog catalog, EffectResolver effects)
+    public TurnFlow(ICardCatalog catalog, EffectResolver effects, TimedScoring timedScoring)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(effects);
         _catalog = catalog;
+        ArgumentNullException.ThrowIfNull(timedScoring);
         _effects = effects;
+        _timedScoring = timedScoring;
     }
 
     // Called after every accepted action.
@@ -87,7 +90,7 @@ public sealed class TurnFlow
         return StartRound(scored);
     }
 
-    // Runs every OnScoring effect in play, starting player first.
+    // Runs every OnScoring effect in play and this round's VP bonuses, starting player first.
     private GameState Score(GameState state)
     {
         GameState current = state;
@@ -102,6 +105,8 @@ public sealed class TurnFlow
                 CardDefinition definition = _catalog.Get(source.DefinitionId);
                 current = _effects.Resolve(current, id, source.InstanceId, definition, EffectTrigger.OnScoring, 0, Array.Empty<Guid>());
             }
+
+            current = _timedScoring.Score(current, id);
         }
 
         return current;

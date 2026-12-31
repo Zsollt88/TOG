@@ -8,7 +8,10 @@ public sealed record TargetFilter(
     Faction? Faction = null,
     string? DefinitionId = null,
     BuildingLevel? Level = null,
-    CardStateFilter State = CardStateFilter.Any)
+    CardStateFilter State = CardStateFilter.Any,
+    string? NameContains = null,
+    int? MinCapacityCost = null,
+    ResourceKind? Produces = null)
 {
     public static TargetFilter AnyCard { get; } = new TargetFilter();
 }
