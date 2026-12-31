@@ -119,7 +119,7 @@
       "rare": 0,
       "variable": "Common"
     },
-    "abilityText": "Pay X common resource and activate all of your townfolks from the Worker faction. X is the activated townfolks number."
+    "abilityText": "Pay X common resource and activate X of your townfolks from the Worker faction."
   },
   {
     "id": "irritating polution",

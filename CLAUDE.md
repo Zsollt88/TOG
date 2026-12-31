@@ -55,8 +55,7 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    `Irritating polution`, `Enterance of the Deep World`) never ends the game by itself; a player
    loses when their Upkeep draw fails. If both players fail at the same Upkeep, it is a draw.
 5. **`Work harder`** — *Ruled:* it readies used Worker townsfolk so they can use their skill
-   again, for 1 common each. *Default, pending a ruling:* the player picks which X of them, so a
-   short purse can still ready some.
+   again, for 1 common each. The player picks which X of them.
 6. **`Hunter`'s self-limit** — *Ruled:* it blocks *playing* a third Hunter
    (`MaxCopiesInPlay(2)`); nothing is discarded.
 7. **Prerequisites that aren't card names** — *Ruled:* `Irritating polution` now requires a
