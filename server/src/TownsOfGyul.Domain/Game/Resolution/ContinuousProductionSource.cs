@@ -31,7 +31,7 @@ public sealed class ContinuousProductionSource : IModifierSource<ProductionQuery
                         continue;
                     }
 
-                    ProductionModifier modifier = new ProductionModifier(player.Id, change);
+                    ProductionModifier modifier = new ProductionModifier(player.Id, change, _catalog);
                     if (modifier.AppliesTo(query))
                     {
                         yield return modifier;

@@ -1,4 +1,5 @@
 using TownsOfGyul.Domain.Cards;
+using TownsOfGyul.Domain.Catalog;
 using TownsOfGyul.Domain.Effects;
 using TownsOfGyul.Domain.Hooks;
 
@@ -7,6 +8,14 @@ namespace TownsOfGyul.Domain.Game.Resolution;
 // Timed ModifyProduction effects stored on the game, active only in their round window.
 public sealed class TimedProductionSource : IModifierSource<ProductionQuery, ResourceAmount>
 {
+    private readonly ICardCatalog _catalog;
+
+    public TimedProductionSource(ICardCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _catalog = catalog;
+    }
+
     public IEnumerable<IModifier<ProductionQuery, ResourceAmount>> ModifiersFor(ProductionQuery query)
     {
         // Conversions run last, so a bonus counts the same whether it came before or after.
@@ -22,7 +31,7 @@ public sealed class TimedProductionSource : IModifierSource<ProductionQuery, Res
                 continue;
             }
 
-            ProductionModifier modifier = new ProductionModifier(active.Controller, change);
+            ProductionModifier modifier = new ProductionModifier(active.Controller, change, _catalog);
             if (modifier.AppliesTo(query))
             {
                 yield return modifier;

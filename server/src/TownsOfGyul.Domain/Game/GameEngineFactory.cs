@@ -59,7 +59,7 @@ public static class GameEngineFactory
         IModifierSource<ProductionQuery, ResourceAmount>[] sources = new IModifierSource<ProductionQuery, ResourceAmount>[]
         {
             new ContinuousProductionSource(catalog),
-            new TimedProductionSource()
+            new TimedProductionSource(catalog)
         };
 
         return new ProductionCalculator(sources);

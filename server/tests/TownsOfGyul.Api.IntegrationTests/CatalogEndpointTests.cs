@@ -43,7 +43,8 @@ public sealed class CatalogEndpointTests : IClassFixture<ApiFactory>
         Assert.Equal(CardCategory.Person, engineer!.Category);
         Assert.Equal(new CostView(1, 1, 0, null), engineer.PlayCost);
         Assert.False(engineer.Pending);
-        Assert.True(workHarder!.Pending);
+        Assert.Equal(new CostView(0, 0, 0, ResourceKind.Common), workHarder!.PlayCost);
+        Assert.False(workHarder.Pending);
     }
 
     [Fact]

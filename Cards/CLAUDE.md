@@ -47,11 +47,6 @@ Ability prose still has typos (`townfolk`, `twonfloks`); fix them as you touch a
 invent a third spelling. Card **names** are ids — renaming one renames the card in
 `cards.effects.json` too.
 
-## Blocked on a ruling
-
-- **`Work harder`** — ability text is truncated mid-sentence and has no verb (`../CLAUDE.md`
-  question 5). It is the only card still `pending`.
-
 ## See also
 
 - `../Rules.md` — the tabletop rules this card content implements.

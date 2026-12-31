@@ -13,7 +13,7 @@ Produce: 2 common resources + 2 gold,
 ##Hunter's lodge##
 Level: II,
 Faction: Worker,
-Ability: Activate it and all of your Hunters can produce +1 rare resource per Hunter when use their ability,
+Ability: Activate it and all of your Hunters can produce +1 rare resource after any other Hunter when use their ability,
 Produce: -,
 
 ##Port##

@@ -80,7 +80,21 @@
       }
     ]
   },
-  "work harder": { "pending": true },
+  "work harder": {
+    "effects": [
+      {
+        "trigger": "OnPlay",
+        "duration": "Instant",
+        "action": { "type": "UntapCards" },
+        "target": {
+          "owner": "Self",
+          "filter": { "category": "Person", "faction": "Worker", "state": "Used" },
+          "selection": "PlayerChosen",
+          "count": { "kind": "EqualsX" }
+        }
+      }
+    ]
+  },
   "irritating polution": {
     "restrictions": [
       {
@@ -260,7 +274,7 @@
           "type": "ModifyProduction",
           "owner": "Self",
           "filter": { "definitionId": "hunter" },
-          "modification": "AddBonus",
+          "modification": "AddBonusPerOtherMatch",
           "bonus": { "rare": 1 }
         }
       }

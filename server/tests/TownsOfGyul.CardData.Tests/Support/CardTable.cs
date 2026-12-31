@@ -75,6 +75,16 @@ public sealed class CardTable
         return card.InstanceId;
     }
 
+    // One more person than the buildings can house, as after replacing a face-up building.
+    public void Overfill(PlayerId seat)
+    {
+        CardInstance card = _instances.Create("engineer", Zone.Townsfolk) with { IsFaceUp = true };
+        Player player = State.GetPlayer(seat);
+        int tooMany = new CapacityCalculator().Calculate(player.Buildings) + 1;
+        TownsfolkZone townsfolk = player.Townsfolk.Add(new TownsfolkEntry(card, tooMany), int.MaxValue);
+        State = State.WithPlayer(player with { Townsfolk = townsfolk });
+    }
+
     public Guid InHand(string id, PlayerId seat = PlayerId.One)
     {
         CardInstance card = _instances.Create(id, Zone.Hand);

@@ -54,9 +54,9 @@ first. Append anything newly discovered here rather than settling it ad hoc.
 4. **Deck-out timing** — *Ruled:* only at the start of Upkeep. Mid-round milling (`Power of Ice`,
    `Irritating polution`, `Enterance of the Deep World`) never ends the game by itself; a player
    loses when their Upkeep draw fails. If both players fail at the same Upkeep, it is a draw.
-5. **`Work harder`** — ability text is truncated mid-sentence ("Pay X common resource and all of
-   your townfols from the Worker faction") and has no verb. Needs a ruling before it can be
-   authored.
+5. **`Work harder`** — *Ruled:* it readies used Worker townsfolk so they can use their skill
+   again, for 1 common each. *Default, pending a ruling:* the player picks which X of them, so a
+   short purse can still ready some.
 6. **`Hunter`'s self-limit** — *Ruled:* it blocks *playing* a third Hunter
    (`MaxCopiesInPlay(2)`); nothing is discarded.
 7. **Prerequisites that aren't card names** — *Ruled:* `Irritating polution` now requires a
@@ -81,21 +81,23 @@ first. Append anything newly discovered here rather than settling it ad hoc.
    target's production *through* the production hook (a suppressed building gives nothing).
 12. **No reachable gold in the current card pool** — *Ruled:* each player starts with **5 gold**
    (`SetupRules.StartingResources`; this replaces Q8c's empty start). Without it every gold source
-   cost gold first and every game was a 0–0 deck-out draw. *Balance watch:* drill house is still
-   8th's only gold source. Rechecked in Phase 4 with random bots: half of 100 8th mirrors draw,
-   and Ice Tusk beats 8th 85 to 36 over 200 games (79 draws).
-13. **How the Phase 4 cards are read** — *Default, pending a ruling:*
+   cost gold first and every game was a 0–0 deck-out draw. *Balance watch:* 8th's gold comes from
+   `Drill house` (doubled to 2) and from copying a gold building with `Trading burrow`. With random
+   bots 60 of 100 8th mirrors still draw, and Ice Tusk beats 8th 90 to 34 over 200 games (76 draws).
+13. **How the Phase 4 cards are read** — *Default, pending a ruling, unless marked Ruled:*
    - *Boosts* ("+1 common") top up a card that produces; they never make an idle card produce.
      Production from an ability (`Hunter`, `Port`) counts, so `Fisher of dead fish` and `Instigate
      strike` affect it, but `Trading burrow` copies printed production only.
-   - `Hunter's lodge`: each Hunter's activation gives +1 rare, however many Hunters are in play.
+   - `Hunter's lodge` — *Ruled:* a Hunter's activation gives +1 rare per *other* Hunter in play, so
+     a lone Hunter gets nothing.
    - `Furnace operator`: every unused operator is tapped, and each gives 1 common per active Furnace.
-   - `Enhanced furnace`: the 2 rare are paid again each round it is used. `Chief Engineer`'s bonus
+   - `Enhanced furnace` — *Ruled:* it stays in play, and its player may pay 2 rare to activate it
+     (again each round). `Chief Engineer`'s bonus
      also lasts one round and may go to any active building.
    - `Sailor`: the merchant boost is optional, for one unused merchant.
    - `Snow whisperer`: the picked townfolk's whole common yield turns rare, bonuses included.
    - `Alternative building process`: the player names the resource; it is free for this round's reveal.
-   - `Enterance of the Deep World`: the 10 VP and the 20 discards repeat every Scoring phase.
+   - `Enterance of the Deep World` — *Ruled:* the 20 discards repeat every round, as do the 10 VP.
    - "Buildings" and "townfolks" being counted means face-up and not Blocked.
 
 ## Coding Conventions

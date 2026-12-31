@@ -51,6 +51,44 @@ public sealed class EighthCardTests
     }
 
     [Fact]
+    public void Work_harder_readies_x_used_workers_who_can_work_again()
+    {
+        _table.Building("furnace");
+        Guid first = _table.Person("furnace operator", used: true);
+        Guid second = _table.Person("furnace operator", used: true);
+        int before = _table.One.Resources.Common;
+
+        _table.Play("work harder", x: 2, targets: new[] { first, second });
+        _table.OpponentPasses();
+
+        Assert.Equal(before - 2, _table.One.Resources.Common);
+        Assert.Equal(new ResourceAmount(Common: 2), _table.Activate(first));
+    }
+
+    [Fact]
+    public void Work_harder_reaches_only_used_worker_townsfolk()
+    {
+        Guid tired = _table.Person("furnace operator", used: true);
+        _table.Person("furnace operator");
+        _table.Person("engineer", used: true);
+
+        ActionOption option = _table.Option(_table.InHand("work harder"));
+
+        Assert.Equal(new[] { tired }, option.Targets!.LegalTargetIds);
+        Assert.Equal(1, option.MaxX);
+    }
+
+    [Fact]
+    public void Trading_burrow_brings_an_opponents_gold_to_8th()
+    {
+        Guid post = _table.Building("trading post", PlayerId.Two);
+        Guid burrow = _table.Building("trading burrow");
+
+        Assert.True(_table.Activate(burrow, 0, post).Gold > 0);
+        Assert.Equal(1, _table.Two.VictoryPoints);
+    }
+
+    [Fact]
     public void Irritating_polution_needs_a_heavy_scientist_and_mills_two()
     {
         _table.Person("engineer");
@@ -93,6 +131,18 @@ public sealed class EighthCardTests
 
         _table.EndRound();
         Assert.Equal(2, _table.One.VictoryPoints);
+    }
+
+    // Replacing a building can leave more townsfolk than capacity; the furnace itself takes none.
+    [Fact]
+    public void Enhanced_furnace_can_be_played_in_an_overfull_town()
+    {
+        _table.Person("engineer");
+        _table.Overfill(PlayerId.One);
+
+        Guid enhanced = _table.Play("enhanced furnace");
+
+        Assert.NotNull(_table.One.FindInPlay(enhanced));
     }
 
     [Fact]

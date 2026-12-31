@@ -23,15 +23,28 @@ public sealed class IceTuskCardTests
     public void Hunters_lodge_and_big_game_boost_every_hunt_this_round()
     {
         Guid hunter = _table.Person("hunter");
+        _table.Person("hunter");
         Guid lodge = _table.Building("hunter's lodge");
         _table.Activate(lodge);
         _table.OpponentPasses();
         _table.Play("big game");
 
-        Assert.Equal(new ResourceAmount(Common: 2, Rare: 1), _table.Activate(hunter));
+        Assert.Equal(new ResourceAmount(Common: 3, Rare: 1), _table.Activate(hunter));
 
         _table.EndRound();
+        Assert.Equal(new ResourceAmount(Common: 2), _table.Activate(hunter));
+    }
+
+    [Fact]
+    public void Hunters_lodge_gives_a_lone_hunter_nothing_until_another_joins()
+    {
+        Guid hunter = _table.Person("hunter");
+        _table.Activate(_table.Building("hunter's lodge"));
+        _table.OpponentPasses();
         Assert.Equal(new ResourceAmount(Common: 1), _table.Activate(hunter));
+
+        Guid second = _table.Person("hunter");
+        Assert.Equal(new ResourceAmount(Common: 2, Rare: 1), _table.Activate(second));
     }
 
     [Fact]

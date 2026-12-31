@@ -22,14 +22,14 @@ public sealed record ModifyProduction(
         return filter;
     }
 
-    // AddBonus needs its bonus, and no other change may carry one.
+    // The bonus changes need their bonus, and no other change may carry one.
     private static ResourceAmount? EnsureBonusFits(ResourceAmount? bonus, ProductionModification modification)
     {
-        bool needsBonus = modification == ProductionModification.AddBonus;
+        bool needsBonus = modification == ProductionModification.AddBonus || modification == ProductionModification.AddBonusPerOtherMatch;
         bool hasBonus = bonus is not null;
         if (needsBonus != hasBonus)
         {
-            throw new ArgumentException("Exactly the AddBonus change takes a bonus.", nameof(Bonus));
+            throw new ArgumentException("Exactly the bonus changes take a bonus.", nameof(Bonus));
         }
 
         return bonus;
